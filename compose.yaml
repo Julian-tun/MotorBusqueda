@@ -1,0 +1,30 @@
+# Entorno local de desarrollo de Códice IA
+#   docker compose up -d --build        → http://localhost:8080
+#   docker compose exec app composer test
+#   docker compose run --rm node npm run dev
+services:
+  app:
+    build:
+      context: .
+      target: dev
+    image: codice-ia:dev
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PORT: 80
+    ports:
+      - "8080:80"
+    volumes:
+      - .:/var/www/html
+    command: apache2-foreground
+
+  node:
+    image: node:22-trixie-slim
+    working_dir: /app
+    volumes:
+      - .:/app
+    ports:
+      - "5173:5173"
+    command: sh -c "npm ci && npm run dev -- --host 0.0.0.0"
+    profiles: ["assets"]
