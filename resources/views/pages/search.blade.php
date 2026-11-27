@@ -1,131 +1,169 @@
 <x-layouts.app page="search">
     <x-slot:hero>
         <x-page-hero
-            eyebrow="Búsqueda académica + IA generativa"
-            title="Encuentra artículos científicos, revisa su abstract y resume el PDF completo cuando lo necesites."
-            lead="Búsqueda rápida, lectura asistida y síntesis estructurada sin pedirte API Keys: la clave se protege en el servidor."
+            eyebrow="Búsqueda académica con IA"
+            title="Encuentra artículos científicos y obtén su resumen en minutos."
+            lead="Busca en millones de publicaciones, lee el abstract y genera un resumen estructurado del texto completo con un clic."
         >
-            <form id="search-form" class="glass mt-8 p-5 sm:p-6" role="search" novalidate>
-                <label for="query" class="field-label">Tema de investigación</label>
-                <div class="grid gap-3 sm:grid-cols-[1fr_auto]">
-                    <input id="query" name="query" type="search" class="input" maxlength="300" required
-                           placeholder="Ejemplo: inteligencia artificial en educación" autocomplete="off" enterkeyhint="search">
-                    <button id="search-button" type="submit" class="btn btn-primary">
-                        <x-icon name="search" /> Buscar artículos
+            <form id="search-form" class="mt-8 max-w-3xl" role="search" novalidate>
+                <label for="query" class="sr-only">Tema de investigación</label>
+                <div class="search-box">
+                    <div class="flex min-w-0 flex-1 items-center gap-1 pl-3">
+                        <x-icon name="search" class="size-5 text-ink-faint" />
+                        <input id="query" name="query" type="search" class="input" maxlength="300" required
+                               placeholder="Ej.: inteligencia artificial en educación" autocomplete="off" enterkeyhint="search">
+                    </div>
+                    <button id="search-button" type="submit" class="btn btn-primary min-h-12 px-6">
+                        Buscar artículos
                     </button>
                 </div>
-                <div class="mt-4 flex flex-wrap items-center gap-2" aria-label="Temas sugeridos">
-                    <span class="text-sm text-mist">Prueba con:</span>
+                <fieldset class="mt-4">
+                    <legend class="sr-only">Qué artículos mostrar</legend>
+                    <div class="grid gap-2 sm:inline-grid sm:grid-cols-2">
+                        <label class="access-option">
+                            <input type="radio" name="access" value="open" class="sr-only" checked>
+                            <x-icon name="circle-check" class="mt-0.5 size-5 shrink-0" />
+                            <span><strong class="block">Solo descargables</strong><span class="text-xs opacity-75">Acceso abierto: se descargan y resumen solos.</span></span>
+                        </label>
+                        <label class="access-option">
+                            <input type="radio" name="access" value="all" class="sr-only">
+                            <x-icon name="library" class="mt-0.5 size-5 shrink-0" />
+                            <span><strong class="block">Todos los artículos</strong><span class="text-xs opacity-75">Incluye de pago: algunos requieren descarga manual.</span></span>
+                        </label>
+                    </div>
+                </fieldset>
+                <div class="mt-3 flex flex-wrap items-center gap-2" aria-label="Temas sugeridos">
+                    <span class="text-sm text-white/60">Prueba con:</span>
                     @foreach ($topics as $query => $label)
-                        <button type="button" class="btn-ghost-dark btn min-h-9 px-3.5 py-2" data-topic="{{ $query }}">{{ $label }}</button>
+                        <button type="button" class="btn btn-sm btn-ghost-dark rounded-full" data-topic="{{ $query }}">{{ $label }}</button>
                     @endforeach
                 </div>
             </form>
 
-            <x-slot:aside>
+            <ol class="mt-10 grid gap-3 text-sm sm:grid-cols-3" aria-label="Cómo funciona">
                 @foreach ([
-                    ['01', 'Busca literatura científica en Semantic Scholar, con OpenAlex como respaldo.'],
-                    ['02', 'Lee abstract, autores, año, citas y enlace original.'],
-                    ['03', 'Genera resúmenes completos con IA desde el servidor.'],
-                ] as [$n, $text])
-                    <div class="metric">
-                        <span class="text-3xl font-black text-primary">{{ $n }}</span>
-                        <p class="mt-2 text-[#d7e5f6]">{{ $text }}</p>
-                    </div>
+                    ['search', 'Busca', 'Semantic Scholar y OpenAlex, sin registrarte.'],
+                    ['sparkles', 'Resume', 'Texto completo del PDF o, si está cerrado, el abstract.'],
+                    ['message-square-text', 'Profundiza', 'Descarga, conversa con el artículo y compáralo.'],
+                ] as $i => [$icon, $title, $text])
+                    <li class="stat flex items-start gap-3">
+                        <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-sky/15 text-sky"><x-icon :name="$icon" /></span>
+                        <span><strong class="block text-white">{{ $i + 1 }}. {{ $title }}</strong><span class="text-white/65">{{ $text }}</span></span>
+                    </li>
                 @endforeach
-            </x-slot:aside>
+            </ol>
         </x-page-hero>
-
-        <section class="mb-8 grid gap-3 sm:grid-cols-3" aria-label="Características">
-            @foreach ([
-                ['shield-check', 'Sin API Key del usuario', 'La clave se protege en el backend.'],
-                ['file-text', 'PDF completo', 'Resume artículos de acceso abierto.'],
-                ['database', 'Caché MongoDB', 'Evita reprocesar resúmenes.'],
-            ] as [$icon, $title, $text])
-                <div class="flex gap-3 rounded-2xl border border-white/15 bg-white/9 p-4">
-                    <x-icon :name="$icon" class="mt-0.5 size-5 text-primary" />
-                    <div>
-                        <strong class="block">{{ $title }}</strong>
-                        <span class="mt-1 block text-sm text-mist">{{ $text }}</span>
-                    </div>
-                </div>
-            @endforeach
-        </section>
     </x-slot:hero>
 
     <section aria-labelledby="results-title">
-        <div class="mb-4 flex flex-wrap items-end justify-between gap-4">
+        <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-                <span class="eyebrow">Resultados</span>
-                <h2 id="results-title" class="mt-1.5 text-3xl font-extrabold text-white">Artículos encontrados</h2>
+                <h2 id="results-title" class="section-title">Resultados</h2>
+                <p id="result-count" class="mt-1 text-sm text-ink-soft" role="status" aria-live="polite">Realiza una búsqueda para comenzar.</p>
             </div>
-            <p id="result-count" class="text-mist" role="status" aria-live="polite">Realiza una búsqueda para comenzar.</p>
+            <div class="segmented self-start sm:self-auto" role="group" aria-label="Filtrar resultados" data-filter-group hidden>
+                <button type="button" data-filter="all" aria-pressed="true">Todos</button>
+                <button type="button" data-filter="pdf" aria-pressed="false">Descarga automática</button>
+                <button type="button" data-filter="abstract" aria-pressed="false">Con abstract</button>
+            </div>
         </div>
-        <div id="results" class="grid gap-5" aria-busy="false"></div>
+        <div id="results" class="grid gap-4" aria-busy="false">
+            <div class="card flex flex-col items-center gap-3 py-12 text-center">
+                <span class="grid size-12 place-items-center rounded-2xl bg-primary-soft text-primary"><x-icon name="book-open" class="size-6" /></span>
+                <p class="font-semibold">Tus resultados aparecerán aquí.</p>
+                <p class="max-w-md text-sm text-ink-soft">Escribe un tema arriba. Consejo: las palabras clave en inglés suelen dar más resultados.</p>
+            </div>
+        </div>
     </section>
 
     {{-- Plantilla de tarjeta: el JS solo asigna textContent (nunca HTML de fuentes externas). --}}
     <template id="paper-card-template">
         <article class="card">
-            <div class="flex flex-wrap items-center gap-2 text-sm text-ink-soft">
-                <span class="chip" data-slot="index"></span>
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm text-ink-soft">
+                <span class="chip-neutral tabular-nums" data-slot="index"></span>
                 <span data-slot="year"></span>
                 <span aria-hidden="true">·</span>
-                <span data-slot="venue"></span>
+                <span class="max-w-[14rem] truncate sm:max-w-xs" data-slot="venue"></span>
                 <span aria-hidden="true">·</span>
                 <span data-slot="citations"></span>
-                <span class="ml-auto hidden rounded-full bg-[#f1ecff] px-2.5 py-0.5 text-xs font-bold text-violet" data-slot="source"></span>
+                <span class="flex flex-wrap gap-1.5 sm:ml-auto">
+                    <span class="chip-success" data-slot="pdf-badge" hidden><x-icon name="circle-check" class="size-3.5" /> Descarga automática</span>
+                    <span class="chip-accent" data-slot="manual-badge" title="La editorial puede restringir el PDF: si no se descarga solo, ábrelo en el sitio original y súbelo en «Subir PDF»." hidden><x-icon name="triangle-alert" class="size-3.5" /> Puede requerir descarga manual</span>
+                    <span class="chip-neutral" data-slot="source" hidden></span>
+                </span>
             </div>
 
-            <h3 class="mt-4 mb-2 text-xl font-extrabold tracking-tight text-ink sm:text-2xl" data-slot="title"></h3>
-            <p class="mb-4 text-ink-soft" data-slot="authors"></p>
+            <h3 class="mt-3 text-lg leading-snug font-bold tracking-tight text-midnight sm:text-xl">
+                <a class="decoration-primary/40 underline-offset-4 hover:text-primary hover:underline" data-slot="title" target="_blank" rel="noopener noreferrer"></a>
+            </h3>
+            <p class="mt-1 text-sm text-ink-soft" data-slot="authors"></p>
 
-            <details class="panel-muted group" open>
-                <summary class="cursor-pointer font-extrabold">Abstract del artículo</summary>
-                <p class="mt-3 leading-7 text-[#2f3b4d]" data-slot="abstract"></p>
-            </details>
-
-            <div class="panel mt-4">
-                <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
-                    <strong class="flex items-center gap-2"><x-icon name="sparkles" class="size-4 text-violet" /> Resumen inteligente del abstract</strong>
-                    <button type="button" class="btn btn-ghost min-h-9 px-4 py-2" data-action="abstract"></button>
-                </div>
-                <div class="text-[#243143]" data-slot="abstract-summary" aria-live="polite"></div>
+            <div class="mt-4">
+                <p class="line-clamp-abstract text-[0.95rem] leading-7 text-ink/90" data-slot="abstract"></p>
+                <button type="button" class="mt-1 text-sm font-semibold text-primary hover:underline" data-action="toggle-abstract" hidden>Leer abstract completo</button>
             </div>
 
-            <div class="mt-5 flex flex-wrap gap-3">
+            <div class="mt-5 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap [&>:last-child:nth-child(even)]:col-span-2">
+                <button type="button" class="btn btn-primary col-span-2" data-action="full"></button>
+                <button type="button" class="btn btn-secondary" data-action="pdf"><x-icon name="download" /> Descargar PDF</button>
+                <button type="button" class="btn btn-ghost" data-action="abstract"><x-icon name="sparkles" /> Resumen rápido</button>
                 <a class="btn btn-secondary" data-slot="link" target="_blank" rel="noopener noreferrer">
-                    <x-icon name="external-link" /> Ver artículo original
+                    <x-icon name="external-link" /> Ver original
                 </a>
-                <button type="button" class="btn btn-primary" data-action="full"></button>
             </div>
+            <div class="mt-3" data-slot="pdf-status" aria-live="polite" hidden></div>
 
+            <div class="panel-ai mt-4" data-slot="abstract-summary" aria-live="polite" hidden></div>
             <div class="panel mt-4" data-slot="full-summary" aria-live="polite" hidden></div>
         </article>
     </template>
 
+    <template id="abstract-summary-template">
+        <div class="mb-2 flex items-center gap-2 text-sm font-semibold text-primary-strong">
+            <x-icon name="sparkles" /> Resumen rápido del abstract
+        </div>
+        <div class="summary-text" data-slot="text"></div>
+    </template>
+
     <template id="full-summary-template">
         <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <strong>Resumen completo del artículo</strong>
-            <span class="chip" data-slot="source"></span>
+            <strong class="flex items-center gap-2 text-midnight"><x-icon name="file-text" class="text-primary" /> <span data-slot="heading">Resumen del artículo</span></strong>
+            <span class="chip-neutral" data-slot="source"></span>
         </div>
-        <p class="alert alert-warn mb-3 py-2" data-slot="warning" hidden></p>
+        <p class="alert alert-warn mb-3" data-slot="notice" hidden></p>
+        <p class="alert alert-warn mb-3" data-slot="warning" hidden></p>
         <div class="summary-text" data-slot="text"></div>
-        <div class="mt-4 flex flex-wrap gap-2.5" data-slot="actions">
-            <a class="btn btn-secondary" data-download="txt" download><x-icon name="download" /> Descargar TXT</a>
-            <a class="btn btn-secondary" data-download="pdf" download><x-icon name="download" /> Descargar PDF</a>
-            <a class="btn btn-secondary" data-download="word" download><x-icon name="download" /> Descargar Word</a>
-            <a class="btn btn-primary" data-slot="chat"><x-icon name="message-square-text" /> Chatbot IA</a>
-            <x-pro-lock feature="Comparar artículos">Comparar</x-pro-lock>
+        <div class="mt-5 border-t border-line pt-4" data-slot="actions">
+            <p class="mb-2 text-xs font-semibold tracking-wide text-ink-soft uppercase">Descargar resumen</p>
+            <div class="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
+                <a class="btn btn-secondary btn-sm" data-download="txt" download><x-icon name="download" /> TXT</a>
+                <a class="btn btn-secondary btn-sm" data-download="pdf" download><x-icon name="download" /> PDF</a>
+                <a class="btn btn-secondary btn-sm" data-download="word" download><x-icon name="download" /> Word</a>
+            </div>
+            <div class="mt-3 grid gap-2 sm:flex sm:flex-wrap">
+                <a class="btn btn-primary" data-slot="chat"><x-icon name="message-square-text" /> Conversar con el artículo</a>
+                <x-pro-lock feature="Comparar artículos">Comparar</x-pro-lock>
+            </div>
+        </div>
+    </template>
+
+    <template id="retrieval-error-template">
+        <div class="alert alert-error" role="alert">
+            <strong class="block" data-slot="message"></strong>
+            <span class="mt-1 block">Puedes descargar el PDF desde el sitio de la editorial (si tienes acceso) y subirlo aquí para resumirlo.</span>
+        </div>
+        <div class="mt-3 grid gap-2 sm:flex">
+            <a class="btn btn-secondary" data-slot="original" target="_blank" rel="noopener noreferrer"><x-icon name="external-link" /> Abrir el artículo original</a>
+            <a class="btn btn-primary" href="{{ route('upload') }}"><x-icon name="file-up" /> Subir el PDF</a>
         </div>
     </template>
 
     <template id="skeleton-template">
         <div class="card" aria-hidden="true">
-            <div class="skeleton-line w-1/4"></div>
-            <div class="skeleton-line h-6 w-3/4"></div>
+            <div class="skeleton-line w-1/3"></div>
+            <div class="skeleton-line h-5 w-3/4"></div>
             <div class="skeleton-line"></div>
-            <div class="skeleton-line"></div>
+            <div class="skeleton-line w-5/6"></div>
         </div>
     </template>
 
@@ -134,6 +172,7 @@
          data-search="{{ route('api.search') }}"
          data-abstract="{{ route('api.abstract-summary') }}"
          data-full="{{ route('api.articles.summary') }}"
+         data-pdf="{{ route('api.articles.pdf') }}"
          data-download="{{ route('summaries.download', ['__ID__', '__FMT__']) }}"
          data-chat="{{ route('articles.chat', '__ID__') }}"></div>
 </x-layouts.app>

@@ -27,6 +27,8 @@ class ArticleSummaryController extends Controller
             doi: (string) $request->input('doi', ''),
             abstract: (string) $request->input('abstract', ''),
             sourcePaperId: (string) $request->input('paperId', ''),
+            arxivId: (string) $request->input('arxivId', ''),
+            pmcid: (string) $request->input('pmcid', ''),
         );
 
         return $this->respond($result);
@@ -65,6 +67,8 @@ class ArticleSummaryController extends Controller
             'archivoResumen' => $links['txt'] ?? null,
             'descargas' => $links,
             'chatUrl' => $result->stored ? route('articles.chat', $id, false) : null,
+            'basadoEn' => $result->basis,
+            'aviso' => $result->notice(),
         ]);
     }
 }

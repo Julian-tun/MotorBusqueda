@@ -25,7 +25,7 @@ final class SemanticScholarClient implements PaperSource
         return trim((string) config('codice.search.semantic_scholar.api_key')) !== '';
     }
 
-    public function search(string $query, int $limit): array
+    public function search(string $query, int $limit, bool $openAccess = false): array
     {
         if (! $this->isConfigured()) {
             throw new SearchException(
@@ -45,11 +45,13 @@ final class SemanticScholarClient implements PaperSource
                 ->withUserAgent((string) config('codice.http.user_agent'))
                 ->connectTimeout(10)
                 ->timeout((int) $config['timeout'])
-                ->get((string) $config['url'], [
+                ->get((string) $config['url'], array_filter([
                     'query' => $query,
                     'limit' => $limit,
                     'fields' => (string) $config['fields'],
-                ]);
+                    // Parámetro sin valor: restringe a artículos con PDF público.
+                    'openAccessPdf' => $openAccess ? '' : null,
+                ], fn ($v) => $v !== null));
         } catch (ConnectionException $e) {
             throw new SearchException('No se pudo conectar con Semantic Scholar.', 502, $e->getMessage(), $e);
         }

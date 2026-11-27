@@ -32,6 +32,30 @@ describe('GET /api/search', function () {
             ->assertJsonPath('data.0.openAccessPdf.url', 'https://x/a.pdf');
     });
 
+    it('filtra solo artículos de acceso abierto y pone primero los que traen PDF', function () {
+        config(['codice.search.semantic_scholar.api_key' => 'k']);
+        Http::fake(['api.semanticscholar.org/*' => Http::response(['data' => [
+            ['paperId' => 'sin', 'title' => 'Sin PDF', 'abstract' => 'A', 'url' => 'https://x/sin'],
+            ['paperId' => 'con', 'title' => 'Con PDF', 'abstract' => 'A', 'openAccessPdf' => ['url' => 'https://x/a.pdf']],
+        ]])]);
+
+        $this->getJson('/api/search?query=ia&abierto=1')
+            ->assertOk()
+            ->assertJsonPath('openAccess', true)
+            ->assertJsonPath('data.0.paperId', 'con');
+
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'openAccessPdf='));
+    });
+
+    it('usa el filtro de acceso abierto de OpenAlex', function () {
+        config(['codice.search.semantic_scholar.api_key' => '']);
+        Http::fake(['api.openalex.org/*' => Http::response(['results' => []])]);
+
+        $this->getJson('/api/search?query=ia&abierto=1')->assertOk();
+
+        Http::assertSent(fn ($r) => str_contains(urldecode($r->url()), 'open_access.is_oa:true'));
+    });
+
     it('acepta el parámetro legado q y valida la consulta', function () {
         config(['codice.search.semantic_scholar.api_key' => 'k']);
         Http::fake(['api.semanticscholar.org/*' => Http::response(['data' => []])]);
@@ -116,8 +140,74 @@ describe('POST /api/articles/summary', function () {
 
         $this->postJson('/api/articles/summary', ['pdfUrl' => 'http://169.254.169.254/latest/meta-data'])
             ->assertStatus(502)
-            ->assertJsonPath('error', 'No se pudo encontrar o descargar un PDF válido del artículo.');
+            ->assertJsonPath('error', 'La editorial no permite descargar el texto completo de este artículo de forma automática.');
         Http::assertNothingSent();
+    });
+
+    it('resume el abstract y avisa cuando la editorial bloquea el texto completo', function () {
+        $this->fakeDns();
+        $this->fakeAi('RESUMEN DEL ABSTRACT');
+        Http::fake(['pub.example/*' => Http::response('Forbidden', 403)]);
+
+        $this->postJson('/api/articles/summary', [
+            'title' => 'Art',
+            'pdfUrl' => 'https://pub.example/a.pdf',
+            'paperId' => 'p9',
+            'abstract' => str_repeat('Este estudio analiza el efecto de la intervención. ', 8),
+        ])
+            ->assertOk()
+            ->assertJsonPath('paperId', 's2:p9:abstract')
+            ->assertJsonPath('resumen', 'RESUMEN DEL ABSTRACT')
+            ->assertJsonPath('basadoEn', 'abstract')
+            ->assertJsonPath('descargas.pdf', '/resumenes/s2:p9:abstract/descargar/pdf')
+            ->assertJson(fn ($json) => $json->where('aviso', fn ($a) => str_contains($a, 'se basa en el abstract'))->etc());
+
+        // Una segunda petición no vuelve a llamar a la IA: usa el resumen guardado.
+        $this->postJson('/api/articles/summary', [
+            'title' => 'Art', 'pdfUrl' => 'https://pub.example/a.pdf', 'paperId' => 'p9',
+            'abstract' => str_repeat('Este estudio analiza el efecto de la intervención. ', 8),
+        ])->assertOk()->assertJsonPath('cache', true)->assertJsonPath('basadoEn', 'abstract');
+    });
+});
+
+describe('POST /api/articles/pdf', function () {
+    it('entrega el PDF original como archivo descargable', function () {
+        $this->fakeDns();
+        Http::fake(['pub.example/*' => Http::response(samplePdf(), 200, ['Content-Type' => 'application/pdf'])]);
+
+        $response = $this->post('/api/articles/pdf', ['title' => 'Mi artículo', 'pdfUrl' => 'https://pub.example/a.pdf'], ['Accept' => 'application/pdf']);
+
+        $response->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('Content-Disposition', 'attachment; filename="Mi_articulo.pdf"');
+        expect($response->getContent())->toStartWith('%PDF');
+    });
+
+    it('busca otras copias abiertas en OpenAlex si la editorial bloquea', function () {
+        $this->fakeDns();
+        Http::fake([
+            'doi.org/*' => Http::response('Forbidden', 403),
+            'api.openalex.org/*' => Http::response(['ids' => [], 'locations' => [['pdf_url' => 'https://repo.example/p.pdf']]]),
+            'repo.example/*' => Http::response(samplePdf(), 200, ['Content-Type' => 'application/pdf']),
+        ]);
+
+        $this->post('/api/articles/pdf', ['doi' => '10.1/x'])->assertOk()->assertHeader('X-Source-Url', 'https://repo.example/p.pdf');
+    });
+
+    it('explica cuando no hay copia abierta', function () {
+        $this->fakeDns();
+        Http::fake([
+            'doi.org/*' => Http::response('Forbidden', 403),
+            'api.openalex.org/*' => Http::response(['ids' => [], 'locations' => []]),
+        ]);
+
+        $this->postJson('/api/articles/pdf', ['doi' => '10.1/x'])
+            ->assertStatus(502)
+            ->assertJsonPath('error', 'No hay una copia del PDF de acceso abierto que se pueda descargar: la editorial la restringe.');
+    });
+
+    it('exige alguna fuente', function () {
+        $this->postJson('/api/articles/pdf', ['title' => 'x'])->assertStatus(422);
     });
 });
 

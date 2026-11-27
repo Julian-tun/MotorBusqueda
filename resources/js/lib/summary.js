@@ -11,11 +11,22 @@ export function renderFullSummary(target, data) {
     const fragment = cloneTemplate('full-summary-template');
     const paperId = data.paperId ?? '';
     const stored = data.mongoGuardado !== false && paperId !== '';
+    const abstractOnly = data.basadoEn === 'abstract';
 
-    slot(fragment, 'source').textContent = data.fuente || 'IA';
+    slot(fragment, 'source').textContent = abstractOnly ? 'Basado en el abstract' : (data.fuente || 'IA');
     slot(fragment, 'text').textContent = cleanSummaryText(data.resumen);
+
+    const heading = slot(fragment, 'heading');
+    if (heading && abstractOnly) heading.textContent = 'Resumen basado en el abstract';
+
     const title = slot(fragment, 'title');
     if (title) title.textContent = data.titulo ?? '';
+
+    const notice = slot(fragment, 'notice');
+    if (notice && data.aviso) {
+        notice.hidden = false;
+        notice.textContent = data.aviso;
+    }
 
     if (data.mongoGuardado === false) {
         const warning = slot(fragment, 'warning');

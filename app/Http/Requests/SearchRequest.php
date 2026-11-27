@@ -20,6 +20,7 @@ class SearchRequest extends ApiRequest
         return [
             'query' => ['required', 'string', 'max:300'],
             'limit' => ['nullable', 'integer', 'min:1', 'max:20'],
+            'abierto' => ['nullable', 'boolean'],
         ];
     }
 
@@ -34,6 +35,14 @@ class SearchRequest extends ApiRequest
     public function searchQuery(): string
     {
         return $this->scalarInput('query');
+    }
+
+    /**
+     * Solo artículos de acceso abierto (descargables). Desactivado por defecto en la API.
+     */
+    public function openAccess(): bool
+    {
+        return $this->boolean('abierto');
     }
 
     public function limit(): int

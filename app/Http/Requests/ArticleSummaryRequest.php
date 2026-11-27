@@ -18,6 +18,8 @@ class ArticleSummaryRequest extends ApiRequest
             'doi' => ['nullable', 'string', 'max:255'],
             'abstract' => ['nullable', 'string', 'max:20000'],
             'paperId' => ['nullable', 'string', 'max:200'],
+            'arxivId' => ['nullable', 'string', 'max:64'],
+            'pmcid' => ['nullable', 'string', 'max:64'],
         ];
     }
 
@@ -27,7 +29,8 @@ class ArticleSummaryRequest extends ApiRequest
     public function after(): array
     {
         return [function (Validator $validator) {
-            if ($this->scalarInput('pdfUrl') === '' && $this->scalarInput('articleUrl') === '' && $this->scalarInput('doi') === '') {
+            $sources = ['pdfUrl', 'articleUrl', 'doi', 'arxivId', 'pmcid', 'abstract'];
+            if (array_filter($sources, fn (string $field) => $this->scalarInput($field) !== '') === []) {
                 $validator->errors()->add('pdfUrl', 'Este resultado no tiene PDF directo ni página del artículo para buscar el PDF.');
             }
         }];

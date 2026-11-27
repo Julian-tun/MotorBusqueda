@@ -55,6 +55,10 @@ return [
         'connect_timeout' => 12,
         'max_download_bytes' => 40 * 1024 * 1024,
         'max_html_hops' => 4,
+        // Tiempo máximo para encontrar el texto completo (PDF, repositorios, Europe PMC).
+        'retrieval_budget_seconds' => (int) env('PDF_RETRIEVAL_BUDGET', 75),
+        // Si no hay texto completo, se resume el abstract cuando tenga al menos estos caracteres.
+        'abstract_fallback_min_chars' => 200,
         'pdfparser_max_bytes' => 6 * 1024 * 1024,
         'pdftotext_binary' => env('PDFTOTEXT_BINARY', 'pdftotext'),
         'context_chars' => 22000,

@@ -75,6 +75,52 @@ final class Prompts
     }
 
     /**
+     * Resumen cuando la editorial no permite obtener el texto completo: mismo formato de 9
+     * apartados que fullSummary(), pero advirtiendo que solo se dispone del abstract.
+     *
+     * @return list<array{role: string, content: string}>
+     */
+    public static function abstractOnlySummary(string $title, string $abstract, string $metadata = ''): array
+    {
+        $prompt = "Analiza el siguiente artículo científico y genera una respuesta profesional, clara y limpia en español.\n\n"
+            ."IMPORTANTE: no fue posible acceder al texto completo; SOLO dispones del título, los metadatos y el abstract.\n\n"
+            ."REGLAS IMPORTANTES:\n"
+            ."1. Usa únicamente la información proporcionada.\n"
+            ."2. No inventes resultados, cifras, autores ni conclusiones.\n"
+            ."3. Si algún dato no aparece, escribe: No especificado en el abstract.\n"
+            ."4. No uses formato Markdown. No uses numerales #, asteriscos **, guiones simples - ni tablas Markdown.\n"
+            ."5. Usa títulos limpios con numeración, y para listas usa viñetas con el símbolo •.\n\n"
+            ."FORMATO EXACTO DE SALIDA:\n"
+            ."1. Ficha rápida del artículo\n"
+            ."• Título: ...\n"
+            ."• Autores: ...\n"
+            ."• Fecha de publicación: ...\n"
+            ."• Tipo de documento: ...\n"
+            ."• Área temática: ...\n\n"
+            ."2. Resumen integrado (basado en el abstract)\n"
+            ."Escribe uno o dos párrafos claros.\n\n"
+            ."3. Objetivo del estudio\n\n"
+            ."4. Metodología\n\n"
+            ."5. Resultados o hallazgos principales\n"
+            ."Usa viñetas con •.\n\n"
+            ."6. Conclusión\n\n"
+            ."7. Aportes importantes\n"
+            ."Usa viñetas con •.\n\n"
+            ."8. Limitaciones de este resumen\n"
+            ."Indica que se elaboró solo con el abstract y menciona las limitaciones que el abstract reporte.\n\n"
+            ."9. Palabras clave sugeridas\n"
+            ."Usa viñetas con •.\n\n"
+            ."Título: {$title}\n"
+            .($metadata !== '' ? "Metadatos: {$metadata}\n" : '')
+            ."\nAbstract:\n{$abstract}";
+
+        return [
+            ['role' => 'system', 'content' => 'Eres un asistente académico experto en lectura crítica de artículos científicos. Resume con precisión, no inventes información y entrega texto limpio sin Markdown.'],
+            ['role' => 'user', 'content' => $prompt],
+        ];
+    }
+
+    /**
      * F15 — chatbot_responder.php
      *
      * @return list<array{role: string, content: string}>

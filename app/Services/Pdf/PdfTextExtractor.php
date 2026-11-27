@@ -15,7 +15,7 @@ use Throwable;
  *   2) respaldo con smalot/pdfparser solo para PDFs pequeños (≤ 6 MB) para no agotar
  *      la memoria del contenedor en Render.
  */
-final class PdfTextExtractor
+class PdfTextExtractor
 {
     /**
      * @throws PdfException

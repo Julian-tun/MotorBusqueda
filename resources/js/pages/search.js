@@ -1,11 +1,13 @@
-import { request, routes } from '../lib/http.js';
+import { downloadFile, request, routes } from '../lib/http.js';
 import { KEYS, read, remember, write } from '../lib/storage.js';
 import { renderFullSummary } from '../lib/summary.js';
-import { cleanSummaryText, cloneTemplate, hasText, message, renderIcons, setBusy, slot } from '../lib/ui.js';
+import { cleanSummaryText, cloneTemplate, hasText, message, renderIcons, setBusy, slot, toast } from '../lib/ui.js';
+
+const OPEN_ACCESS_KEY = 'codiceIA_soloAbiertos';
 
 /**
- * F1–F5, F18 — Buscador: resultados, resumen del abstract, resumen del PDF completo y
- * restauración de la última búsqueda.
+ * F1–F5, F18 — Buscador: resultados, filtros, resumen del abstract, resumen del texto
+ * completo y restauración de la última búsqueda.
  */
 export default function initSearch() {
     const form = document.getElementById('search-form');
@@ -13,8 +15,12 @@ export default function initSearch() {
     const button = document.getElementById('search-button');
     const results = document.getElementById('results');
     const count = document.getElementById('result-count');
+    const filterGroup = document.querySelector('[data-filter-group]');
+    const accessRadios = [...document.querySelectorAll('input[name="access"]')];
+    const onlyOpen = () => accessRadios.find((x) => x.checked)?.value !== 'all';
     const r = routes();
     let controller;
+    let filter = 'all';
 
     form.addEventListener('submit', (event) => {
         event.preventDefault();
@@ -28,7 +34,31 @@ export default function initSearch() {
         });
     });
 
-    restoreState();
+    const savedAccess = localStorage.getItem(OPEN_ACCESS_KEY) === '0' ? 'all' : 'open';
+    accessRadios.forEach((radio) => {
+        radio.checked = radio.value === savedAccess;
+        radio.addEventListener('change', () => {
+            localStorage.setItem(OPEN_ACCESS_KEY, onlyOpen() ? '1' : '0');
+            if (input.value.trim()) runSearch();
+        });
+    });
+
+    filterGroup.querySelectorAll('[data-filter]').forEach((b) => {
+        b.addEventListener('click', () => {
+            filter = b.dataset.filter;
+            filterGroup.querySelectorAll('[data-filter]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+            applyFilter();
+        });
+    });
+
+    // Búsquedas compartibles: /?q=tema ejecuta la búsqueda al abrir la página.
+    const shared = new URLSearchParams(window.location.search).get('q')?.trim();
+    if (shared) {
+        input.value = shared.slice(0, 300);
+        runSearch();
+    } else {
+        restoreState();
+    }
 
     async function runSearch() {
         const query = input.value.trim();
@@ -44,25 +74,31 @@ export default function initSearch() {
         showSkeletons();
         count.textContent = 'Buscando artículos relevantes…';
         setBusy(button, true, 'Buscando…');
+        results.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
         try {
-            const url = `${r.search}?${new URLSearchParams({ query, limit: '15' })}`;
+            const params = { query, limit: '15', abierto: onlyOpen() ? '1' : '0' };
+            const url = `${r.search}?${new URLSearchParams(params)}`;
             const data = await request(url, { signal: controller.signal });
             const papers = data.data ?? [];
 
             if (papers.length === 0) {
                 count.textContent = 'Sin resultados suficientes.';
+                filterGroup.hidden = true;
                 results.replaceChildren(emptyState());
                 write(KEYS.search, { query, papers: [], savedAt: Date.now() });
                 return;
             }
 
-            count.textContent = `${papers.length} artículos listos para revisar${data.fallback ? ` (fuente: ${data.source})` : ''}.`;
-            renderPapers(papers);
+            renderPapers(papers, `${papers.length} artículos encontrados${data.openAccess ? ' de acceso abierto' : ''}${data.fallback ? ` (fuente: ${data.source})` : ''}`);
             write(KEYS.search, { query, papers, savedAt: Date.now() });
+            const shareUrl = new URL(window.location.href);
+            shareUrl.searchParams.set('q', query);
+            window.history.replaceState(null, '', shareUrl);
         } catch (error) {
             if (error.name === 'AbortError') return;
             count.textContent = 'Ocurrió un problema.';
+            filterGroup.hidden = true;
             results.replaceChildren(message('error', error.message));
         } finally {
             setBusy(button, false);
@@ -74,25 +110,41 @@ export default function initSearch() {
         const state = read(KEYS.search, null);
         if (!state?.query || !Array.isArray(state.papers) || state.papers.length === 0) return;
         input.value = state.query;
-        count.textContent = `${state.papers.length} artículos restaurados de tu última búsqueda.`;
-        renderPapers(state.papers);
+        renderPapers(state.papers, `${state.papers.length} artículos de tu última búsqueda («${state.query}»)`);
     }
 
-    function renderPapers(papers) {
+    function renderPapers(papers, label) {
+        results.dataset.label = label;
         results.replaceChildren(...papers.map((paper, index) => createCard(paper, index)));
         renderIcons(results);
+        filterGroup.hidden = false;
+        applyFilter();
+    }
+
+    function applyFilter() {
+        const cards = [...results.querySelectorAll('[data-paper]')];
+        let visible = 0;
+        cards.forEach((card) => {
+            const show = filter === 'all'
+                || (filter === 'pdf' && card.dataset.hasPdf === 'true')
+                || (filter === 'abstract' && card.dataset.hasAbstract === 'true');
+            card.hidden = !show;
+            if (show) visible += 1;
+        });
+        const base = results.dataset.label ?? '';
+        count.textContent = filter === 'all' ? `${base}.` : `${base} · mostrando ${visible}.`;
     }
 
     function showSkeletons() {
         results.setAttribute('aria-busy', 'true');
-        results.replaceChildren(...Array.from({ length: 4 }, () => cloneTemplate('skeleton-template')));
+        results.replaceChildren(...Array.from({ length: 3 }, () => cloneTemplate('skeleton-template')));
     }
 
     function emptyState() {
         const box = document.createElement('div');
-        box.className = 'card text-center';
+        box.className = 'card text-center py-10';
         const h = document.createElement('h3');
-        h.className = 'text-xl font-extrabold';
+        h.className = 'text-lg font-bold';
         h.textContent = 'No encontré artículos útiles para mostrar.';
         const p = document.createElement('p');
         p.className = 'mt-2 text-ink-soft';
@@ -105,47 +157,75 @@ export default function initSearch() {
         const fragment = cloneTemplate('paper-card-template');
         const card = fragment.firstElementChild;
         const pdfUrl = paper.openAccessPdf?.url ?? '';
-        const articleUrl = paper.url ?? '';
-        const doi = paper.externalIds?.DOI ?? '';
+        const ids = paper.externalIds ?? {};
         const withAbstract = hasText(paper.abstract);
-        const canTryPdf = Boolean(pdfUrl || articleUrl || doi);
+        const canSummarize = Boolean(pdfUrl || paper.url || ids.DOI || ids.ArXiv || ids.PubMedCentral || withAbstract);
+
+        card.dataset.paper = paper.paperId || String(index);
+        card.dataset.hasPdf = String(paper.autoDownload ?? Boolean(pdfUrl || ids.ArXiv));
+        card.dataset.hasAbstract = String(withAbstract);
 
         slot(card, 'index').textContent = String(index + 1).padStart(2, '0');
         slot(card, 'year').textContent = paper.year || 's. f.';
         slot(card, 'venue').textContent = paper.venue || 'Fuente académica';
-        slot(card, 'citations').textContent = Number.isFinite(paper.citationCount) ? `${paper.citationCount} citas` : 'Citas no disponibles';
-        slot(card, 'title').textContent = paper.title;
-        slot(card, 'authors').textContent = (paper.authors ?? []).slice(0, 4).map((a) => a.name).join(', ') || 'Autores no disponibles';
-        slot(card, 'abstract').textContent = withAbstract
-            ? paper.abstract
-            : 'Este resultado no trae abstract disponible, pero puedes intentar resumir el PDF o abrir el artículo original.';
+        slot(card, 'citations').textContent = Number.isFinite(paper.citationCount) ? `${paper.citationCount.toLocaleString('es-MX')} citas` : 'Citas no disponibles';
+        const original = safeUrl(paper.url || pdfUrl);
+        const titleLink = slot(card, 'title');
+        titleLink.textContent = paper.title;
+        if (original) titleLink.href = original;
+        else titleLink.removeAttribute('target');
+        slot(card, 'authors').textContent = authorsLabel(paper.authors);
 
+        const abstract = slot(card, 'abstract');
+        abstract.textContent = withAbstract
+            ? paper.abstract
+            : 'Este resultado no trae abstract. Aun así puedes intentar resumir el texto completo o abrir el artículo original.';
+        if (!withAbstract) abstract.classList.add('italic', 'text-ink-soft');
+
+        const toggle = card.querySelector('[data-action="toggle-abstract"]');
+        if (withAbstract && paper.abstract.length > 420) {
+            toggle.hidden = false;
+            toggle.addEventListener('click', () => {
+                const expanded = abstract.classList.toggle('line-clamp-abstract') === false;
+                toggle.textContent = expanded ? 'Mostrar menos' : 'Leer abstract completo';
+                toggle.setAttribute('aria-expanded', String(expanded));
+            });
+        }
+
+        // `autoDownload` lo calcula el servidor; las búsquedas guardadas antiguas no lo traen.
+        const automatic = paper.autoDownload ?? Boolean(pdfUrl || ids.ArXiv);
+        slot(card, automatic ? 'pdf-badge' : 'manual-badge').hidden = false;
         if (paper.source && paper.source !== 'Semantic Scholar') {
             const source = slot(card, 'source');
             source.textContent = paper.source;
-            source.classList.remove('hidden');
+            source.hidden = false;
         }
 
         const link = slot(card, 'link');
-        const original = safeUrl(articleUrl || pdfUrl);
         if (original) link.href = original;
         else link.remove();
 
         const abstractButton = card.querySelector('[data-action="abstract"]');
         const abstractBox = slot(card, 'abstract-summary');
-        abstractButton.textContent = withAbstract ? 'Generar resumen' : 'Sin abstract';
-        abstractButton.disabled = !withAbstract;
-        abstractBox.className = 'text-ink-soft';
-        abstractBox.textContent = withAbstract
-            ? 'Presiona «Generar resumen» para analizar el abstract con IA.'
-            : 'No hay abstract legible para resumir; prueba con el PDF completo.';
-        abstractButton.addEventListener('click', () => summarizeAbstract(paper, abstractButton, abstractBox));
+        if (withAbstract) {
+            abstractButton.addEventListener('click', () => summarizeAbstract(paper, abstractButton, abstractBox));
+        } else {
+            abstractButton.remove();
+        }
+
+        const pdfButton = card.querySelector('[data-action="pdf"]');
+        const pdfStatus = slot(card, 'pdf-status');
+        if (pdfUrl || paper.url || ids.DOI || ids.ArXiv) {
+            pdfButton.addEventListener('click', () => downloadPdf(paper, pdfButton, pdfStatus, original));
+        } else {
+            pdfButton.remove();
+        }
 
         const fullButton = card.querySelector('[data-action="full"]');
         const fullBox = slot(card, 'full-summary');
-        fullButton.textContent = pdfUrl ? 'Resumir PDF completo' : canTryPdf ? 'Buscar PDF y resumir' : 'PDF no disponible';
-        fullButton.disabled = !canTryPdf;
-        fullButton.addEventListener('click', () => summarizeFull(paper, fullButton, fullBox));
+        fullButton.replaceChildren(icon('file-text'), document.createTextNode(canSummarize ? ' Resumir artículo completo' : ' Sin texto disponible'));
+        fullButton.disabled = !canSummarize;
+        fullButton.addEventListener('click', () => summarizeFull(paper, fullButton, fullBox, original));
 
         restoreCardSummaries(paper, abstractBox, fullBox);
         return card;
@@ -153,6 +233,7 @@ export default function initSearch() {
 
     async function summarizeAbstract(paper, button, box) {
         setBusy(button, true, 'Analizando…');
+        box.hidden = false;
         box.replaceChildren(message('info', 'Analizando el abstract con IA…'));
         try {
             const data = await request(r.abstract, { method: 'POST', json: { abstract: paper.abstract } });
@@ -165,10 +246,11 @@ export default function initSearch() {
         }
     }
 
-    async function summarizeFull(paper, button, box) {
+    async function summarizeFull(paper, button, box, original) {
         setBusy(button, true, 'Procesando…');
         box.hidden = false;
-        box.replaceChildren(message('info', 'Buscando el PDF, descargando el contenido y generando el resumen completo… puede tardar hasta un par de minutos.'));
+        box.replaceChildren(progressSteps());
+        const ids = paper.externalIds ?? {};
         try {
             const data = await request(r.full, {
                 method: 'POST',
@@ -178,21 +260,63 @@ export default function initSearch() {
                     abstract: paper.abstract ?? '',
                     pdfUrl: paper.openAccessPdf?.url ?? '',
                     articleUrl: paper.url ?? '',
-                    doi: paper.externalIds?.DOI ?? '',
+                    doi: ids.DOI ?? '',
+                    arxivId: ids.ArXiv ?? '',
+                    pmcid: ids.PubMedCentral ?? '',
                 },
             });
             renderFullSummary(box, data);
             if (data.paperId) remember(KEYS.full, data.paperId, { ...data, title: paper.title, sourcePaperId: paper.paperId, savedAt: Date.now() });
         } catch (error) {
-            box.replaceChildren(message('error', error.message));
+            box.replaceChildren(retrievalError(error.message, original));
+            renderIcons(box);
         } finally {
             setBusy(button, false);
         }
     }
 
+    async function downloadPdf(paper, button, status, original) {
+        const ids = paper.externalIds ?? {};
+        setBusy(button, true, 'Buscando PDF…');
+        status.hidden = true;
+        try {
+            const file = await downloadFile(r.pdf, {
+                title: paper.title ?? '',
+                pdfUrl: paper.openAccessPdf?.url ?? '',
+                articleUrl: paper.url ?? '',
+                doi: ids.DOI ?? '',
+                arxivId: ids.ArXiv ?? '',
+            }, 'articulo.pdf');
+            toast(`PDF descargado: ${file.name} (${(file.size / 1048576).toFixed(1)} MB).`);
+        } catch (error) {
+            status.replaceChildren(retrievalError(error.message, original));
+            status.hidden = false;
+            renderIcons(status);
+        } finally {
+            setBusy(button, false);
+        }
+    }
+
+    function retrievalError(text, original) {
+        const fragment = cloneTemplate('retrieval-error-template');
+        slot(fragment, 'message').textContent = text;
+        const link = slot(fragment, 'original');
+        if (original) link.href = original;
+        else link.remove();
+        return fragment;
+    }
+
+    function progressSteps() {
+        const box = message('info', 'Buscando el texto completo (PDF, repositorios abiertos y Europe PMC) y generando el resumen… puede tardar hasta dos minutos.');
+        return box;
+    }
+
     function showAbstractSummary(box, text) {
-        box.className = 'summary-text';
-        box.textContent = cleanSummaryText(text);
+        const fragment = cloneTemplate('abstract-summary-template');
+        slot(fragment, 'text').textContent = cleanSummaryText(text);
+        box.replaceChildren(fragment);
+        box.hidden = false;
+        renderIcons(box);
     }
 
     function restoreCardSummaries(paper, abstractBox, fullBox) {
@@ -205,6 +329,19 @@ export default function initSearch() {
             id === paper.paperId || (paper.paperId && entry.sourcePaperId === paper.paperId) || entry.titulo === paper.title || entry.title === paper.title);
         if (match) renderFullSummary(fullBox, match[1]);
     }
+}
+
+function authorsLabel(authors = []) {
+    const names = authors.map((a) => a.name).filter(Boolean);
+    if (names.length === 0) return 'Autores no disponibles';
+    return names.length > 4 ? `${names.slice(0, 4).join(', ')} y ${names.length - 4} más` : names.join(', ');
+}
+
+function icon(name) {
+    const i = document.createElement('i');
+    i.dataset.lucide = name;
+    i.className = 'inline-block size-4 shrink-0';
+    return i;
 }
 
 /** Solo enlaces http(s): evita javascript: u otros esquemas en datos externos. */

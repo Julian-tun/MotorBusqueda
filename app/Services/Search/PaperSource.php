@@ -18,9 +18,10 @@ interface PaperSource
     public function isConfigured(): bool;
 
     /**
+     * @param  bool  $openAccess  solo artículos con texto completo de acceso abierto
      * @return list<Paper>
      *
      * @throws SearchException
      */
-    public function search(string $query, int $limit): array;
+    public function search(string $query, int $limit, bool $openAccess = false): array;
 }

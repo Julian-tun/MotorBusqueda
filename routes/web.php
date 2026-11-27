@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AbstractSummaryController;
+use App\Http\Controllers\Api\ArticlePdfController;
 use App\Http\Controllers\Api\ArticleSummaryController;
 use App\Http\Controllers\Api\ChatController;
 use App\Http\Controllers\Api\CompareController;
@@ -42,6 +43,7 @@ Route::prefix('api')->name('api.')->group(function () {
     Route::middleware('throttle:ai')->group(function () {
         Route::post('/abstract-summary', AbstractSummaryController::class)->name('abstract-summary');
         Route::post('/articles/summary', [ArticleSummaryController::class, 'fromSearch'])->name('articles.summary');
+        Route::post('/articles/pdf', ArticlePdfController::class)->name('articles.pdf');
         Route::post('/pdf-summary', [ArticleSummaryController::class, 'fromUpload'])->name('pdf-summary');
         Route::post('/articles/{paperId}/chat', ChatController::class)->name('articles.chat');
         Route::post('/compare', CompareController::class)->name('compare');

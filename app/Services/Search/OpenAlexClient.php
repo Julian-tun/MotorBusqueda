@@ -30,13 +30,18 @@ final class OpenAlexClient implements PaperSource
         return true;
     }
 
-    public function search(string $query, int $limit): array
+    public function search(string $query, int $limit, bool $openAccess = false): array
     {
         $params = [
             'search' => $query,
             'per-page' => $limit,
             'select' => self::SELECT,
         ];
+
+        if ($openAccess) {
+            // Acceso abierto, con abstract y solo artículos o revisiones (descarta datasets, capítulos sueltos, etc.).
+            $params['filter'] = 'open_access.is_oa:true,has_abstract:true,type:article|review';
+        }
 
         $email = trim((string) config('codice.search.contact_email'));
         if ($email !== '') {

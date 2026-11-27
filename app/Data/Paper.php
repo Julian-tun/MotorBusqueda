@@ -34,6 +34,45 @@ final readonly class Paper
         return $this->externalIds['DOI'] ?? '';
     }
 
+    /**
+     * Editoriales cuyo CDN bloquea cualquier descarga automatizada, incluso de artículos de
+     * acceso abierto (medido con resultados reales). Desde el navegador del usuario sí descargan.
+     */
+    private const BOT_BLOCKING_HOSTS = [
+        'mdpi.com', 'sciencedirect.com', 'tandfonline.com', 'onlinelibrary.wiley.com', 'academic.oup.com',
+        'annualreviews.org', 'degruyter.com', 'journals.sagepub.com', 'cochranelibrary.com', 'thelancet.com',
+        'nejm.org', 'journals.lww.com', 'cambridge.org',
+    ];
+
+    public function hasDirectPdf(): bool
+    {
+        return (string) $this->pdfUrl !== '' || ($this->externalIds['ArXiv'] ?? '') !== '';
+    }
+
+    /**
+     * Si es probable que el servidor descargue el texto completo sin intervención del usuario.
+     */
+    public function isAutoDownloadable(): bool
+    {
+        if (($this->externalIds['ArXiv'] ?? '') !== '' || ($this->externalIds['PubMedCentral'] ?? '') !== '') {
+            return true;
+        }
+
+        if ((string) $this->pdfUrl === '') {
+            return false;
+        }
+
+        $host = strtolower((string) parse_url((string) $this->pdfUrl, PHP_URL_HOST));
+
+        foreach (self::BOT_BLOCKING_HOSTS as $blocked) {
+            if ($host === $blocked || str_ends_with($host, '.'.$blocked)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     public function hasAbstract(): bool
     {
         return trim($this->abstract) !== '';
@@ -65,6 +104,7 @@ final readonly class Paper
             'venue' => $this->venue,
             'externalIds' => (object) $this->externalIds,
             'source' => $this->source,
+            'autoDownload' => $this->isAutoDownloadable(),
         ];
     }
 

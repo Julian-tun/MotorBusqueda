@@ -18,11 +18,16 @@ final class SearchPapers
 
     public function __construct(private readonly ScholarlySearch $search) {}
 
-    public function __invoke(string $query, int $limit = self::REQUESTED): SearchResult
+    public function __invoke(string $query, int $limit = self::REQUESTED, bool $openAccess = false): SearchResult
     {
-        $result = $this->search->search($query, $limit);
+        $result = $this->search->search($query, $limit, $openAccess);
 
         $papers = array_values(array_filter($result->papers, fn (Paper $p) => $p->isUseful()));
+
+        if ($openAccess) {
+            // Primero los que el servidor puede descargar solo (orden estable dentro de cada grupo).
+            usort($papers, fn (Paper $a, Paper $b) => (int) ! $a->isAutoDownloadable() <=> (int) ! $b->isAutoDownloadable());
+        }
 
         return new SearchResult(
             array_slice($papers, 0, self::VISIBLE),

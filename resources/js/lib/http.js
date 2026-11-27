@@ -68,6 +68,47 @@ export async function request(url, { method = 'GET', json, body, headers = {}, s
 }
 
 /**
+ * POST JSON que devuelve un archivo (p. ej. el PDF de un artículo) y lo descarga en el navegador.
+ *
+ * @param {string} url
+ * @param {unknown} json
+ * @param {string} fallbackName
+ */
+export async function downloadFile(url, json, fallbackName) {
+    let response;
+    try {
+        response = await fetch(url, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                Accept: 'application/pdf, application/json',
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN': csrfToken(),
+            },
+            body: JSON.stringify(json),
+        });
+    } catch {
+        throw new ApiError('No hay conexión con el servidor. Revisa tu red e inténtalo de nuevo.');
+    }
+
+    if (!response.ok || !(response.headers.get('Content-Type') ?? '').includes('pdf')) {
+        throw toError(response.status, await parse(response));
+    }
+
+    const disposition = response.headers.get('Content-Disposition') ?? '';
+    const name = /filename="?([^"]+)"?/.exec(disposition)?.[1] ?? fallbackName;
+    const blob = await response.blob();
+    const href = URL.createObjectURL(blob);
+    const a = Object.assign(document.createElement('a'), { href, download: name });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(href), 60_000);
+    return { name, size: blob.size };
+}
+
+/**
  * Subida con progreso (fetch no expone el progreso de subida).
  *
  * @param {string} url
