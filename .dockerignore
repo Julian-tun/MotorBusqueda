@@ -20,3 +20,5 @@ tests
 .vscode
 config_private.php
 config_mongo.php
+storage/framework/phpstan
+render.yaml

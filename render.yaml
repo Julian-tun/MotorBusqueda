@@ -1,0 +1,38 @@
+# Render Blueprint — Códice IA (Laravel 13 + PHP 8.4 + MongoDB Atlas)
+# Documenta la configuración del servicio web. Las variables con `sync: false` se
+# definen a mano en el panel de Render (nunca se versionan sus valores).
+services:
+  - type: web
+    name: codice-ia
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    branch: main
+    autoDeploy: true
+    healthCheckPath: /up
+    envVars:
+      - key: APP_KEY
+        generateValue: true
+      - key: APP_URL
+        sync: false
+      - key: ADMIN_TOKEN
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        sync: false
+      - key: OPENAI_URL
+        sync: false
+      - key: SEMANTIC_SCHOLAR_API_KEY
+        sync: false
+      - key: CONTACT_EMAIL
+        sync: false
+      - key: MONGO_URI
+        sync: false
+      - key: MONGO_DB
+        sync: false
+      - key: MONGO_COLLECTION
+        value: resumenes_cache
+      - key: MONGO_TEXT_COLLECTION
+        value: textos_articulos

@@ -4,7 +4,7 @@
 #   base        → PHP 8.4 + Apache + extensiones (mongodb, zip, gd, intl, opcache) + poppler
 #   dev         → base + Composer (desarrollo local y CI)
 #   vendor      → dependencias PHP de producción
-#   assets      → build de Vite (Tailwind, Alpine, fuentes)
+#   assets      → build de Vite (Tailwind, módulos ES, Inter, Lucide)
 #   production  → imagen final que despliega Render (target por defecto)
 ###############################################################################
 

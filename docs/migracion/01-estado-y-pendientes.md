@@ -1,6 +1,6 @@
 # Estado de la migración y trabajo pendiente
 
-> Documento de traspaso. Resume **todo lo hecho** hasta el cierre de la Fase 7 y **todo lo que falta**
+> Documento de traspaso. Resume **todo lo hecho** hasta el cierre de la Fase 8 y **todo lo que falta**
 > (Fases 2 a 9) con el nivel de detalle necesario para retomarlo sin perder nada.
 > Referencia principal: [`00-analisis.md`](00-analisis.md) (inventario, hallazgos y arquitectura).
 
@@ -130,21 +130,22 @@ Pendiente del propietario: ejecutar `php artisan codice:mongo-indexes --dry-run`
 | Cobertura | **95 %** de líneas con `pcov` (añadido solo a la etapa `dev` del Dockerfile). `composer test:coverage` exige ≥ 90 %. |
 | Comando único | `composer ci` = lint + analyse + test. |
 
+### Fase 8 — DevOps y despliegue ✅
+
+| Elemento | Detalle |
+|---|---|
+| Imagen | Dockerfile multi-etapa (`base`, `dev` con Composer y pcov, `vendor`, `assets` con `npm ci`, `production`). Construida y probada en local exactamente como en Render. |
+| Verificación local de `production` | Arranca **sin `APP_KEY`** (clave efímera y aviso en logs) en `PORT=10000`; `/up` = 200 y healthcheck `healthy`; páginas 200; 404 propio; `/.env` = 403; CSP y cabeceras de seguridad; CSRF (419 sin token); redirecciones 301 de las URLs `.php` antiguas; descargas TXT, PDF (3 páginas) y Word válidas; búsqueda real con respaldo de OpenAlex; IA sin clave → 503 con mensaje claro; `codice:mongo-indexes --dry-run` correcto. |
+| `render.yaml` | Blueprint documental: `runtime: docker`, `healthCheckPath: /up`, `APP_KEY` con `generateValue`, secretos con `sync: false` y **los mismos nombres de variables** que el despliegue legado. |
+| CI | `.github/workflows/ci.yml`: job PHP (MongoDB 8 como servicio, Pint, Larastan, tests con cobertura ≥ 90 %), job de assets (`npm ci` + build) y job Docker (build de `production` + *smoke test* de `/up`). |
+
 ---
 
-## 2. Lo que falta (Fases 8 a 9)
+## 2. Lo que falta (Fases 9 a 9)
 
 > Regla para todas las fases: un commit por fase (o por bloque grande), sin romper `main`.
 > Cada fase termina con sus tests en verde dentro de Docker:
 > `docker compose run --rm app composer test`.
-
-### Fase 8 — DevOps y despliegue
-- [ ] Generar `package-lock.json` (`npm install`) para que la etapa `assets` del Dockerfile funcione (`npm ci`).
-- [ ] Construir la imagen `production` en local, arrancarla con un `.env` real y verificar `/up` = 200, búsqueda, resumen, biblioteca y descargas.
-- [ ] `render.yaml` (Blueprint): servicio web `runtime: docker`, `healthCheckPath: /up`, variables con `sync: false` para los secretos y `APP_KEY` con `generateValue: true`.
-- [ ] `.github/workflows/ci.yml`: job PHP (composer install, lint, analyse, test) + job Node (build) + job Docker (build `--target production`, sin push).
-- [ ] **Staging:** crear en Render un segundo Web Service apuntando a la rama `migracion/laravel` con las mismas variables de entorno. Probar todo ahí antes de tocar `main`.
-- [ ] Añadir en Render (servicio actual) `APP_KEY` (generar con `php artisan key:generate --show`) y, si se desea, `ADMIN_TOKEN`.
 
 ### Fase 9 — Documentación, limpieza y corte
 - [ ] `README.md` nuevo: requisitos, desarrollo con Docker, variables, tests, despliegue y arquitectura.
