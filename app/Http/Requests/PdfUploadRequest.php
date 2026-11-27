@@ -4,6 +4,9 @@ namespace App\Http\Requests;
 
 class PdfUploadRequest extends ApiRequest
 {
+    /**
+     * @return array<string, mixed>
+     */
     public function rules(): array
     {
         return [
@@ -17,6 +20,9 @@ class PdfUploadRequest extends ApiRequest
         ];
     }
 
+    /**
+     * @return array<string, string>
+     */
     public function messages(): array
     {
         return [

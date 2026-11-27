@@ -51,7 +51,13 @@ WORKDIR /var/www/html
 # ----------------------------------------------------------------------------
 FROM base AS dev
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
-RUN cp "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini"
+# pcov: cobertura de código para `composer test:coverage` (solo en desarrollo/CI)
+RUN set -eux; \
+    cp "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini"; \
+    pecl install pcov; \
+    docker-php-ext-enable pcov; \
+    echo 'pcov.enabled=0' > "$PHP_INI_DIR/conf.d/zz-pcov.ini"; \
+    rm -rf /tmp/pear
 
 # ----------------------------------------------------------------------------
 FROM base AS vendor

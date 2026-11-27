@@ -1,6 +1,6 @@
 # Estado de la migración y trabajo pendiente
 
-> Documento de traspaso. Resume **todo lo hecho** hasta el cierre de la Fase 6 y **todo lo que falta**
+> Documento de traspaso. Resume **todo lo hecho** hasta el cierre de la Fase 7 y **todo lo que falta**
 > (Fases 2 a 9) con el nivel de detalle necesario para retomarlo sin perder nada.
 > Referencia principal: [`00-analisis.md`](00-analisis.md) (inventario, hallazgos y arquitectura).
 
@@ -120,18 +120,23 @@ Pendiente del propietario: ejecutar `php artisan codice:mongo-indexes --dry-run`
 | Accesibilidad | Foco visible, `aria-live`/`aria-busy` en zonas de carga, `role="alert"` en errores, contraste AA, `prefers-reduced-motion`, objetivos táctiles ≥ 44 px, responsive desde 360 px. |
 | Verificación | 11 feature tests de páginas (166 en total) y prueba E2E en Chrome real: búsqueda (con respaldo real de OpenAlex), restauración desde `localStorage`, comparación, diálogo PRO, borrado, chat, validación de subida, sin desbordamiento horizontal a 360 px y **cero violaciones de CSP**. |
 
+### Fase 7 — Calidad ✅
+
+| Elemento | Detalle |
+|---|---|
+| Estilo | **Pint** (preset Laravel) sobre todo el código; `composer lint` / `composer format`. |
+| Análisis estático | **Larastan nivel 6** (`phpstan.neon`) sobre `app`, `config`, `routes` y `bootstrap/app.php`: **0 errores**. Se tiparon las reglas de los Form Requests y se eliminó `config/auth.php` (no hay usuarios; referenciaba un modelo `User` inexistente). |
+| Tests | **166 tests / 434 aserciones** (unitarios, contratos de repositorio, integración con MongoDB real, API, páginas). |
+| Cobertura | **95 %** de líneas con `pcov` (añadido solo a la etapa `dev` del Dockerfile). `composer test:coverage` exige ≥ 90 %. |
+| Comando único | `composer ci` = lint + analyse + test. |
+
 ---
 
-## 2. Lo que falta (Fases 7 a 9)
+## 2. Lo que falta (Fases 8 a 9)
 
 > Regla para todas las fases: un commit por fase (o por bloque grande), sin romper `main`.
 > Cada fase termina con sus tests en verde dentro de Docker:
 > `docker compose run --rm app composer test`.
-
-### Fase 7 — Calidad
-- [ ] `pint.json` (preset laravel) y `composer lint`.
-- [ ] `phpstan.neon` con Larastan nivel 6 y `composer analyse`.
-- [ ] Pest: cobertura de Actions, servicios y rutas. Objetivo: lógica de PDF, SSRF y repositorios cubiertos.
 
 ### Fase 8 — DevOps y despliegue
 - [ ] Generar `package-lock.json` (`npm install`) para que la etapa `assets` del Dockerfile funcione (`npm ci`).

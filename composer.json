@@ -88,6 +88,12 @@
             "@lint",
             "@analyse",
             "@test"
+        ],
+        "test:coverage": [
+            "@php -d pcov.enabled=1 vendor/bin/pest --coverage --min=90"
+        ],
+        "format": [
+            "pint"
         ]
     },
     "extra": {

@@ -6,6 +6,9 @@ use Illuminate\Validation\Validator;
 
 class ArticleSummaryRequest extends ApiRequest
 {
+    /**
+     * @return array<string, mixed>
+     */
     public function rules(): array
     {
         return [
@@ -18,6 +21,9 @@ class ArticleSummaryRequest extends ApiRequest
         ];
     }
 
+    /**
+     * @return list<\Closure(Validator): void>
+     */
     public function after(): array
     {
         return [function (Validator $validator) {

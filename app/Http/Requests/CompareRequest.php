@@ -7,6 +7,9 @@ use App\Support\PaperId;
 
 class CompareRequest extends ApiRequest
 {
+    /**
+     * @return array<string, mixed>
+     */
     public function rules(): array
     {
         return [
@@ -15,6 +18,9 @@ class CompareRequest extends ApiRequest
         ];
     }
 
+    /**
+     * @return array<string, string>
+     */
     public function messages(): array
     {
         return [

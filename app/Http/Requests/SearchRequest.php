@@ -12,6 +12,9 @@ class SearchRequest extends ApiRequest
         }
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function rules(): array
     {
         return [
@@ -20,6 +23,9 @@ class SearchRequest extends ApiRequest
         ];
     }
 
+    /**
+     * @return array<string, string>
+     */
     public function messages(): array
     {
         return ['query.required' => 'Escribe un tema de búsqueda.'];

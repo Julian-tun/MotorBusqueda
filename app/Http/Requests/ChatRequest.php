@@ -7,6 +7,9 @@ use Illuminate\Validation\Rule;
 
 class ChatRequest extends ApiRequest
 {
+    /**
+     * @return array<string, mixed>
+     */
     public function rules(): array
     {
         return [
@@ -15,6 +18,9 @@ class ChatRequest extends ApiRequest
         ];
     }
 
+    /**
+     * @return array<string, string>
+     */
     public function messages(): array
     {
         return ['tipo.in' => 'Tipo de pregunta no válido.'];
