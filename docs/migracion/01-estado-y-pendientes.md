@@ -1,12 +1,11 @@
 # Estado de la migración y trabajo pendiente
 
-> Documento de traspaso. Resume **todo lo hecho** hasta el cierre de la Fase 8 y **todo lo que falta**
-> (Fases 2 a 9) con el nivel de detalle necesario para retomarlo sin perder nada.
+> Documento de traspaso. Resume **todo lo hecho** en las Fases 0 a 9 y el checklist de corte a producción.
 > Referencia principal: [`00-analisis.md`](00-analisis.md) (inventario, hallazgos y arquitectura).
 
-- **Rama de trabajo:** `migracion/laravel` (no se ha hecho push; todo es local).
-- **Producción:** `main` en Render **no se ha tocado**. Sigue desplegando la versión legada.
-- **Stack destino:** Laravel 13 · PHP 8.4 · MongoDB Atlas (`mongodb/laravel-mongodb`) · Blade + Tailwind v4 + Alpine + Vite · Docker · Render.
+- **Rama de trabajo:** `migracion/laravel`, integrada en `main`.
+- **Producción:** `main` despliega la versión Laravel en Render. La versión legada queda en `respaldo-main-legado`.
+- **Stack destino:** Laravel 13 · PHP 8.4 · MongoDB Atlas (`mongodb/laravel-mongodb`) · Blade + Tailwind v4 + módulos ES + Vite · Docker · Render.
 
 ---
 
@@ -139,36 +138,41 @@ Pendiente del propietario: ejecutar `php artisan codice:mongo-indexes --dry-run`
 | `render.yaml` | Blueprint documental: `runtime: docker`, `healthCheckPath: /up`, `APP_KEY` con `generateValue`, secretos con `sync: false` y **los mismos nombres de variables** que el despliegue legado. |
 | CI | `.github/workflows/ci.yml`: job PHP (MongoDB 8 como servicio, Pint, Larastan, tests con cobertura ≥ 90 %), job de assets (`npm ci` + build) y job Docker (build de `production` + *smoke test* de `/up`). |
 
----
+### Fase 9 — Documentación, limpieza y corte ✅
 
-## 2. Lo que falta (Fases 9 a 9)
-
-> Regla para todas las fases: un commit por fase (o por bloque grande), sin romper `main`.
-> Cada fase termina con sus tests en verde dentro de Docker:
-> `docker compose run --rm app composer test`.
-
-### Fase 9 — Documentación, limpieza y corte
-- [ ] `README.md` nuevo: requisitos, desarrollo con Docker, variables, tests, despliegue y arquitectura.
-- [ ] Borrar `legacy/` (queda en el historial de git).
-- [ ] Checklist de corte: staging OK → PR `migracion/laravel` → `main` → Render despliega → verificar `/up` y flujo completo. **Rollback:** revertir el merge en `main`.
-- [ ] Ejecutar `php artisan codice:mongo-indexes` en producción (una vez).
+| Elemento | Detalle |
+|---|---|
+| README | Reescrito: stack, desarrollo con Docker, variables, calidad, arquitectura, rutas, seguridad y despliegue. |
+| Limpieza | Eliminado `legacy/` (se conserva en la rama `respaldo-main-legado` y en el historial). La única pieza necesaria, las funciones de extracción de secciones, ya está copiada en `tests/Fixtures/legacy_sections.php` para el test de caracterización. |
+| Corte | `main` anterior respaldado en `respaldo-main-legado`; `main` avanza por *fast-forward* a la nueva versión (ver checklist). |
 
 ---
+
+## 2. Checklist de corte
+
+1. [x] `composer ci` en verde (Pint, Larastan nivel 6, 166 tests y 95 % de cobertura).
+2. [x] Imagen `production` construida y verificada en local: `/up` = 200, health check `healthy`, páginas, descargas y CSP.
+3. [x] Rama de respaldo `respaldo-main-legado` creada desde el `main` anterior (`e23031f`) y subida a GitHub.
+4. [x] `main` avanzado por *fast-forward* a la nueva versión y subido. Render despliega automáticamente.
+5. [ ] En Render → Environment: añadir `APP_KEY` (`php artisan key:generate --show`) y, si se desea, `ADMIN_TOKEN`. El resto de variables se mantienen con los mismos nombres.
+6. [ ] Verificar en producción: `/up`, búsqueda, resumen de abstract, resumen de PDF, biblioteca, descargas, chat y comparador.
+7. [ ] Shell de Render: `php artisan codice:mongo-indexes --dry-run` y después `php artisan codice:mongo-indexes`.
+
+**Rollback:** `git push --force-with-lease origin respaldo-main-legado:main` (o en Render → *Manual Deploy* del commit `e23031f`).
 
 ## 3. Acciones que debe hacer el propietario (no las puede hacer el código)
 
-0. **Copiar los valores reales de Render al `.env` local.** Ya existe un `.env` local (ignorado por git) con `APP_KEY` generada y la `MONGO_URI` que aparece en el historial de git. Pero **ese clúster (`cluster0.fdqifn8.mongodb.net`) ya no existe** (el DNS SRV no resuelve, verificado el 2026-11-26). La URI vigente solo está en el panel de Render. Copia de Render → Environment a `.env`: `MONGO_URI`, `MONGO_DB`, `MONGO_COLLECTION`, `MONGO_TEXT_COLLECTION`, `OPENAI_API_KEY` y `SEMANTIC_SCHOLAR_API_KEY`. Para probar la conexión: `docker run --rm -v "$PWD:/var/www/html" codice-ia:dev php artisan tinker --execute="DB::connection('mongodb')->getDatabase()->listCollectionNames()"`.
-1. **Rotar la contraseña de MongoDB Atlas** si el usuario de la base actual reutiliza la contraseña del clúster antiguo (está en el historial público de git y en 2 forks), y actualizar `MONGO_URI` en Render. La app nueva lee la misma variable, así que basta con cambiar su valor.
-2. Rotar la API key de OpenAI y la de Semantic Scholar si alguna vez se compartieron.
-3. En Atlas → Network Access, restringir IPs si es posible.
-4. Cuando la Fase 8 esté lista, crear el servicio de **staging** en Render.
+1. **`APP_KEY` en Render.** Sin ella la app funciona, pero genera una clave efímera en cada reinicio y las sesiones caducan.
+2. **Rotar la contraseña de MongoDB Atlas.** Hazlo si el usuario actual reutiliza la contraseña del clúster antiguo, que está en el historial público de git y en 2 forks. Después actualiza `MONGO_URI` en Render.
+3. Rotar la API key de OpenAI y la de Semantic Scholar si alguna vez se compartieron.
+4. En Atlas → Network Access, restringir IPs si es posible.
+5. Para desarrollar en local con datos reales, copiar los valores de Render al `.env` local. La `MONGO_URI` del historial apunta a un clúster que ya no existe.
 
 ## 4. Cómo retomar
 
 ```bash
-git switch migracion/laravel
+git switch main
 docker build --target dev -t codice-ia:dev .
 docker compose up -d --build          # http://localhost:8080
-docker compose exec app php artisan about
-docker compose exec app composer test
+docker compose exec app composer ci
 ```
