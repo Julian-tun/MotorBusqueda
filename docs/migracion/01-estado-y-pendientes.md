@@ -1,6 +1,6 @@
 # Estado de la migración y trabajo pendiente
 
-> Documento de traspaso. Resume **todo lo hecho** hasta el cierre de la Fase 3 y **todo lo que falta**
+> Documento de traspaso. Resume **todo lo hecho** hasta el cierre de la Fase 4 y **todo lo que falta**
 > (Fases 2 a 9) con el nivel de detalle necesario para retomarlo sin perder nada.
 > Referencia principal: [`00-analisis.md`](00-analisis.md) (inventario, hallazgos y arquitectura).
 
@@ -76,27 +76,29 @@ Pendiente del propietario: ejecutar `php artisan codice:mongo-indexes --dry-run`
 | Compatibilidad | Test de **caracterización**: el contexto generado es idéntico byte a byte al de `construirContextoImportante()` del legado (copiado en `tests/Fixtures/legacy_sections.php`) en 7 escenarios, así que los `paperId` legados se siguen calculando igual. |
 | Tests | 97 en verde (`Http::fake`, PDFs reales generados con Dompdf, `pdftotext` del contenedor). |
 
+### Fase 4 — Casos de uso y exportaciones ✅
+
+| Caso de uso | Detalle |
+|---|---|
+| `SearchPapers` (F2) | Pide 15, filtra igual que la UI legada (título + abstract/PDF/URL) y devuelve máx. 10. |
+| `SummarizeAbstract` (F4) | Limpia y recorta a 5 000 caracteres; prompt de 4 apartados. |
+| `SummarizeArticle` (F5, F9) | **Corrige B1**: con `s2:<id>` / `oa:<id>` consulta la caché **antes** de descargar. Si no hay, descarga → extrae → contexto, busca también el id legado `pdf_upload_sections_v1_<md5>` (los resúmenes antiguos se siguen encontrando) y si no existe genera con temperatura 0.2 y guarda resumen + texto (`origen=busqueda_articulo`). |
+| `SummarizeUploadedPdf` (F10) | Título = nombre del archivo; id legado (subir el mismo PDF devuelve la caché); temperatura 0.25 como el legado; `origen=subida_pdf`. |
+| `AnswerArticleQuestion` (F15) | 8 frases predefinidas, port exacto de `palabrasClaveTipo` y `extraerFragmentos` (con protección contra el `ValueError` de `mb_strpos` del legado); usa el resumen si no hay texto. Tipos desconocidos → `general`. |
+| `CompareArticles` (F16) | 2 a 10 artículos con resumen, en el orden elegido. |
+| `DeleteSummary` (F12) | Borra resumen **y** texto e informa cada parte (corrige B5). |
+| Persistencia tolerante | Si MongoDB falla, el usuario recibe igualmente el resumen (`stored=false` y motivo), como hacía `procesar_pdf.php`. |
+| `SummaryExporter` (F13) | TXT con cabecera «CÓDICE IA - RESUMEN ACADÉMICO», PDF con Dompdf **sin** recursos remotos ni PHP (S8) y DOCX (Arial 11, título 18) con escape XML correcto (el legado generaba DOCX corruptos si el texto tenía `&` o `<`). Nombres de archivo ASCII seguros. |
+| `Support\AcademicText` (F17, B3) | Port a servidor de `renderAcademicText()` (títulos numerados, `###`, viñetas, tablas, negritas). Se eligió portar este renderizador en lugar de CommonMark porque reproduce fielmente el formato real de los resúmenes (CommonMark convertiría "1. Ficha…" en listas). Todo se escapa: no admite HTML del modelo. |
+| Tests | 121 en verde. Doble `Tests\Support\FakeAiChat`, almacenamiento en memoria por defecto en tests (`CODICE_STORAGE=memory`) y `Http::preventStrayRequests()` para que ningún test llame a APIs reales. |
+
 ---
 
-## 2. Lo que falta (Fases 4 a 9)
+## 2. Lo que falta (Fases 5 a 9)
 
 > Regla para todas las fases: un commit por fase (o por bloque grande), sin romper `main`.
 > Cada fase termina con sus tests en verde dentro de Docker:
 > `docker compose run --rm app composer test`.
-
-### Fase 4 — Casos de uso (Actions)
-- [ ] `SearchPapers` (F2): filtra igual que la UI (con título y con abstract, PDF o URL; máx. 10 visibles).
-- [ ] `SummarizeAbstract` (F4): recorta a 5 000 chars.
-- [ ] `SummarizeArticle` (F5, F9) — **corrige B1**:
-  1. id estable `s2:<paperId>`; si existe en caché, devolverlo **sin descargar**.
-  2. Si no, descargar, extraer y construir contexto, y comprobar también el id legado `pdf_upload_sections_v1_<md5(title|contexto)>` (compatibilidad).
-  3. Llamar a la IA (temperatura 0.2), guardar resumen y texto (`origen=busqueda_articulo`).
-- [ ] `SummarizeUploadedPdf` (F10): título = nombre del archivo; id `pdf_upload_sections_v1_<md5>` (igual que hoy); `origen=subida_pdf`.
-- [ ] `AnswerArticleQuestion` (F15): portar `palabrasClaveTipo` (8 tipos) y `extraerFragmentos` (ventanas de 3 600 chars, máx. 8, deduplicadas, 16 000 en total). Si no hay texto, usar el resumen.
-- [ ] `CompareArticles` (F16): ≥2 con resumen, prompt de tabla.
-- [ ] `Services/Export/*` (F13): TXT (cabecera "CÓDICE IA - RESUMEN ACADÉMICO"), PDF (Dompdf **sin** `isRemoteEnabled`, S8), DOCX (PHPWord, Arial 11, título 18). Nombre de archivo saneado a partir del título.
-- [ ] `Support/SafeMarkdown`: CommonMark con `html_input=escape`, `allow_unsafe_links=false` y tablas GFM (sustituye el renderer JS duplicado, B3).
-- [ ] Tests de cada Action con repositorios en memoria y `Http::fake`.
 
 ### Fase 5 — Capa HTTP
 - [ ] Rutas web: `/` (buscador), `/biblioteca`, `/subir-pdf`, `/articulos/{paperId}/chat`, `/comparar` (GET/POST), `/resumenes/{paperId}/descargar/{formato}`.

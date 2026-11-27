@@ -11,7 +11,6 @@
 
 use App\Models\ArticleText;
 use App\Models\Summary;
-use App\Repositories\Contracts\SummaryRepository;
 use App\Repositories\Mongo\MongoArticleTextRepository;
 use App\Repositories\Mongo\MongoSummaryRepository;
 use Illuminate\Support\Facades\Artisan;
@@ -50,7 +49,7 @@ describe('MongoSummaryRepository', function () {
             'created_at' => new UTCDateTime(strtotime('2026-03-01T16:00:00Z') * 1000),
         ]);
 
-        $found = app(SummaryRepository::class)->find('pdf_upload_sections_v1_legacy');
+        $found = (new MongoSummaryRepository)->find('pdf_upload_sections_v1_legacy');
 
         expect($found->title)->toBe('Artículo legado')
             ->and($found->generatedAt->toIso8601String())->toBe('2026-03-01T10:00:00-06:00')
