@@ -3,10 +3,10 @@
 namespace App\Services\Export;
 
 use App\Data\Summary;
+use App\Exceptions\UserInputException;
 use App\Support\Text;
 use Dompdf\Dompdf;
 use Dompdf\Options;
-use InvalidArgumentException;
 use PhpOffice\PhpWord\IOFactory;
 use PhpOffice\PhpWord\PhpWord;
 
@@ -43,7 +43,7 @@ final class SummaryExporter
                 'mime' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
                 'filename' => $base.'.docx',
             ],
-            default => throw new InvalidArgumentException('Formato no permitido. Usa txt, pdf o word.'),
+            default => throw new UserInputException('Formato no permitido. Usa txt, pdf o word.'),
         };
     }
 

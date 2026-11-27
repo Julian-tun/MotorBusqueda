@@ -11,6 +11,9 @@ use App\Repositories\Mongo\MongoSummaryRepository;
 use App\Services\Ai\AiChat;
 use App\Services\Ai\OpenAiChat;
 use App\Support\UrlGuard;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -31,7 +34,21 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        $this->configureRateLimiting();
+    }
+
+    /**
+     * Límites por IP (hallazgo S4): protegen el crédito de OpenAI y la cuota de búsqueda.
+     */
+    private function configureRateLimiting(): void
+    {
+        RateLimiter::for('ai', fn (Request $request) => Limit::perMinute(
+            max(1, (int) config('codice.security.rate_limit_ai', 10)),
+        )->by('ai|'.$request->ip()));
+
+        RateLimiter::for('search', fn (Request $request) => Limit::perMinute(
+            max(1, (int) config('codice.security.rate_limit_search', 30)),
+        )->by('search|'.$request->ip()));
     }
 
     private function registerRepositories(): void

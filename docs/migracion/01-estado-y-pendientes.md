@@ -1,6 +1,6 @@
 # Estado de la migración y trabajo pendiente
 
-> Documento de traspaso. Resume **todo lo hecho** hasta el cierre de la Fase 4 y **todo lo que falta**
+> Documento de traspaso. Resume **todo lo hecho** hasta el cierre de la Fase 5 y **todo lo que falta**
 > (Fases 2 a 9) con el nivel de detalle necesario para retomarlo sin perder nada.
 > Referencia principal: [`00-analisis.md`](00-analisis.md) (inventario, hallazgos y arquitectura).
 
@@ -92,25 +92,28 @@ Pendiente del propietario: ejecutar `php artisan codice:mongo-indexes --dry-run`
 | `Support\AcademicText` (F17, B3) | Port a servidor de `renderAcademicText()` (títulos numerados, `###`, viñetas, tablas, negritas). Se eligió portar este renderizador en lugar de CommonMark porque reproduce fielmente el formato real de los resúmenes (CommonMark convertiría "1. Ficha…" en listas). Todo se escapa: no admite HTML del modelo. |
 | Tests | 121 en verde. Doble `Tests\Support\FakeAiChat`, almacenamiento en memoria por defecto en tests (`CODICE_STORAGE=memory`) y `Http::preventStrayRequests()` para que ningún test llame a APIs reales. |
 
+### Fase 5 — Capa HTTP ✅
+
+| Elemento | Detalle |
+|---|---|
+| Rutas web | `/` (buscador), `/biblioteca`, `/subir-pdf`, `/articulos/{paperId}/chat`, `/comparar` (GET/POST) y `/resumenes/{paperId}/descargar/{txt\|pdf\|word\|docx}`. `paperId` restringido a `[A-Za-z0-9_.:-]{1,200}`. Las vistas Blade llegan en la Fase 6. |
+| API JSON | `GET /api/search`, `POST /api/abstract-summary`, `POST /api/articles/summary`, `POST /api/pdf-summary`, `POST /api/articles/{paperId}/chat`, `POST /api/compare`, `DELETE /api/summaries/{paperId}`. Mismos nombres de campos que el legado (`resumen`, `paperId`, `fuente`, `respuesta`, `comparacion`, `mongoGuardado`…) más `descargas`, `chatUrl`, `respuestaHtml` y `comparacionHtml` (HTML ya sanitizado en servidor). |
+| Validación | `FormRequest` por endpoint (`mimes:pdf` + `mimetypes`, máx. 50 MB, 2–10 `paperIds` con formato validado: no admite operadores de Mongo). Errores 422 como `{error, errors}`. |
+| CSRF (S6) | Todas las rutas (incluida `/api`) van en el grupo `web`: sesión en cookie cifrada + token CSRF. El frontend lo enviará en `X-CSRF-TOKEN`. CORS `*` eliminado (S7). |
+| Rate limiting (S4) | `throttle:ai` (`RATE_LIMIT_AI`/min por IP) en los endpoints de IA y `throttle:search` (`RATE_LIMIT_SEARCH`/min). 429 con mensaje en español y `Retry-After`. |
+| Admin (S3) | `EnsureAdminToken` en el borrado: con `ADMIN_TOKEN` exige `X-Admin-Token` (comparación en tiempo constante); sin él permite y registra un aviso. |
+| Proxies | `trustProxies('*')` para que IP del rate limit y esquema https sean los reales detrás de Render. |
+| Errores | Render uniforme `{error, details?}`: servicios externos con su código, MongoDB caído → 503, no encontrado → 404, entrada inválida → 422, CSRF → 419; en producción nunca se filtran trazas. |
+| Legado | 301 desde `/index.html`, `/biblioteca.php`, `/subir_pdf.php`, `/chatbot_articulo.php`, `/comparar_articulos.php`, `/descargar_formato.php`, `/descargar_resumen.php`. `/info.php` → 404. |
+| Tests | 34 feature tests de API, validación, 429, token, 503, descargas y redirecciones. |
+
 ---
 
-## 2. Lo que falta (Fases 5 a 9)
+## 2. Lo que falta (Fases 6 a 9)
 
 > Regla para todas las fases: un commit por fase (o por bloque grande), sin romper `main`.
 > Cada fase termina con sus tests en verde dentro de Docker:
 > `docker compose run --rm app composer test`.
-
-### Fase 5 — Capa HTTP
-- [ ] Rutas web: `/` (buscador), `/biblioteca`, `/subir-pdf`, `/articulos/{paperId}/chat`, `/comparar` (GET/POST), `/resumenes/{paperId}/descargar/{formato}`.
-- [ ] Rutas API (`/api/...`, JSON): `GET search`, `POST abstract-summary`, `POST articles/summary`, `POST pdf-summary`, `POST articles/{id}/chat`, `POST compare`, `DELETE summaries/{id}`.
-- [ ] `FormRequest` para cada entrada (longitudes, `mimes:pdf`, `max:51200`, array `paperIds` de 2 a 10).
-- [ ] Rate limiting (S4): `ai` = `RATE_LIMIT_AI`/min por IP y `search` = `RATE_LIMIT_SEARCH`/min. Respuesta 429 con mensaje en español.
-- [ ] CSRF (S6): el layout incluye `<meta name="csrf-token">` y el JS lo envía en `X-CSRF-TOKEN`.
-- [ ] Middleware `EnsureAdminToken` (S3) para borrar: si `ADMIN_TOKEN` está definido, exige cabecera `X-Admin-Token`; si no, permite y registra un aviso (compatible con el comportamiento actual).
-- [ ] `TrustProxies` con `*` (Render está detrás de un proxy) para que la IP del rate limit y el esquema https sean correctos.
-- [ ] **Redirecciones 301** del legado: `/index.html`→`/`, `/biblioteca.php`→`/biblioteca`, `/subir_pdf.php`→`/subir-pdf`, `/chatbot_articulo.php?paperId=X`→`/articulos/X/chat`, `/comparar_articulos.php`→`/comparar`, `/descargar_formato.php?paperId=X&formato=Y`→`/resumenes/X/descargar/Y`, `/descargar_resumen.php?paperId=X`→ formato txt. `/info.php` → 404.
-- [ ] Respuestas JSON de error uniformes `{error, details?}` (contrato actual del frontend).
-- [ ] Feature tests de rutas, validación, 429 y redirecciones.
 
 ### Fase 6 — Frontend profesional
 - [ ] `npm i -D @fontsource-variable/inter lucide alpinejs` (Inter OFL-1.1, Lucide ISC, Alpine MIT). Quitar la fuente "Instrument Sans" (bunny) del `vite.config.js`.

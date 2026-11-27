@@ -3,10 +3,10 @@
 namespace App\Actions;
 
 use App\Data\Summary;
+use App\Exceptions\UserInputException;
 use App\Repositories\Contracts\SummaryRepository;
 use App\Services\Ai\AiChat;
 use App\Services\Ai\Prompts;
-use InvalidArgumentException;
 
 /**
  * F16 — Comparador de artículos (port de comparar_responder.php).
@@ -31,7 +31,7 @@ final class CompareArticles
         ));
 
         if (count($docs) < 2) {
-            throw new InvalidArgumentException('Selecciona al menos 2 artículos con resumen para comparar.');
+            throw new UserInputException('Selecciona al menos 2 artículos con resumen para comparar.');
         }
 
         $articles = array_map(fn (Summary $s) => ['title' => $s->displayTitle(), 'summary' => $s->summary], $docs);
