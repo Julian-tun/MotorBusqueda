@@ -39,8 +39,33 @@ function initProLocks() {
     });
 }
 
+/** Modo claro/oscuro: respeta el sistema hasta que el usuario elige; se guarda en localStorage. */
+function initThemeToggle() {
+    const button = document.querySelector('[data-theme-toggle]');
+    if (!button) return;
+    const sync = () => {
+        const dark = document.documentElement.dataset.theme === 'dark';
+        button.setAttribute('aria-label', dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
+        button.querySelector('[data-theme-icon="dark"]').hidden = dark;
+        button.querySelector('[data-theme-icon="light"]').hidden = !dark;
+        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#070f1d' : '#0b1b33');
+    };
+    button.addEventListener('click', () => {
+        const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = next;
+        try { localStorage.setItem('codiceIA_tema', next); } catch { /* modo privado */ }
+        sync();
+    });
+    sync();
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     renderIcons();
+    initThemeToggle();
+    // App instalable: página sin conexión y carga más rápida (solo HTTPS o localhost).
+    if ('serviceWorker' in navigator && window.isSecureContext) {
+        navigator.serviceWorker.register('/sw.js').catch(() => { /* opcional: la web funciona igual */ });
+    }
     initBackLink();
     initProLocks();
     pages[document.body.dataset.page]?.();

@@ -32,6 +32,11 @@ Route::controller(PageController::class)->group(function () {
     Route::match(['get', 'post'], '/comparar', 'compare')->name('compare');
 });
 
+// Páginas informativas.
+Route::view('/acerca-de', 'pages.legal.about')->name('about');
+Route::view('/privacidad', 'pages.legal.privacy')->name('privacy');
+Route::view('/terminos', 'pages.legal.terms')->name('terms');
+
 Route::get('/resumenes/{paperId}/descargar/{format}', DownloadController::class)
     ->where('format', 'txt|pdf|word|docx')
     ->name('summaries.download');

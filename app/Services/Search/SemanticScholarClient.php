@@ -3,6 +3,7 @@
 namespace App\Services\Search;
 
 use App\Data\Paper;
+use App\Data\SearchFilters;
 use App\Exceptions\SearchException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory as Http;
@@ -25,7 +26,7 @@ final class SemanticScholarClient implements PaperSource
         return trim((string) config('codice.search.semantic_scholar.api_key')) !== '';
     }
 
-    public function search(string $query, int $limit, bool $openAccess = false): array
+    public function search(string $query, int $limit, SearchFilters $filters = new SearchFilters): array
     {
         if (! $this->isConfigured()) {
             throw new SearchException(
@@ -50,7 +51,8 @@ final class SemanticScholarClient implements PaperSource
                     'limit' => $limit,
                     'fields' => (string) $config['fields'],
                     // Parámetro sin valor: restringe a artículos con PDF público.
-                    'openAccessPdf' => $openAccess ? '' : null,
+                    'openAccessPdf' => $filters->openAccess ? '' : null,
+                    'year' => $filters->semanticScholarYear(),
                 ], fn ($v) => $v !== null));
         } catch (ConnectionException $e) {
             throw new SearchException('No se pudo conectar con Semantic Scholar.', 502, $e->getMessage(), $e);

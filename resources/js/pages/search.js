@@ -1,9 +1,14 @@
 import { downloadFile, request, routes } from '../lib/http.js';
 import { KEYS, read, remember, write } from '../lib/storage.js';
+import { cite, copyCitation, exportFile, saveBlob, STYLES } from '../lib/cite.js';
 import { renderFullSummary } from '../lib/summary.js';
 import { cleanSummaryText, cloneTemplate, hasText, message, renderIcons, setBusy, slot, toast } from '../lib/ui.js';
 
 const OPEN_ACCESS_KEY = 'codiceIA_soloAbiertos';
+const CITE_STYLE_KEY = 'codiceIA_estiloCita';
+const FILTERS_KEY = 'codiceIA_filtros';
+/** Artículo de cada tarjeta, para citar y exportar. */
+const paperOf = new WeakMap();
 
 /**
  * F1–F5, F18 — Buscador: resultados, filtros, resumen del abstract, resumen del texto
@@ -51,6 +56,65 @@ export default function initSearch() {
         });
     });
 
+    initCitations();
+
+    // Filtros avanzados (años, orden, traducción): se recuerdan y se aplican al buscar.
+    const filtersBox = document.querySelector('[data-filters]');
+    const filterFields = {
+        desde: form.elements.desde,
+        hasta: form.elements.hasta,
+        orden: form.elements.orden,
+        traducir: form.elements.traducir,
+    };
+    const savedFilters = read(FILTERS_KEY, {});
+    filterFields.desde.value = savedFilters.desde ?? '';
+    filterFields.hasta.value = savedFilters.hasta ?? '';
+    filterFields.orden.value = ['relevance', 'recent', 'cited'].includes(savedFilters.orden) ? savedFilters.orden : 'relevance';
+    filterFields.traducir.checked = savedFilters.traducir === true;
+    updateFilterCount();
+    filtersBox.addEventListener('change', () => {
+        write(FILTERS_KEY, currentFilters());
+        updateFilterCount();
+        if (input.value.trim()) runSearch();
+    });
+    filtersBox.querySelector('[data-clear-filters]').addEventListener('click', () => {
+        filterFields.desde.value = '';
+        filterFields.hasta.value = '';
+        filterFields.orden.value = 'relevance';
+        filterFields.traducir.checked = false;
+        write(FILTERS_KEY, currentFilters());
+        updateFilterCount();
+        if (input.value.trim()) runSearch();
+    });
+
+    function currentFilters() {
+        const year = (field) => {
+            const n = Number.parseInt(field.value, 10);
+            return n >= 1900 && n <= 2100 ? n : null;
+        };
+        return { desde: year(filterFields.desde), hasta: year(filterFields.hasta), orden: filterFields.orden.value, traducir: filterFields.traducir.checked };
+    }
+
+    function updateFilterCount() {
+        const f = currentFilters();
+        const active = [f.desde, f.hasta, f.orden !== 'relevance' || null, f.traducir || null].filter(Boolean).length;
+        const badge = filtersBox.querySelector('[data-filter-count]');
+        badge.textContent = String(active);
+        badge.classList.toggle('hidden', active === 0);
+        if (active > 0) filtersBox.open = true;
+    }
+
+    filterGroup.querySelectorAll('[data-export]').forEach((b) => {
+        b.addEventListener('click', () => {
+            const papers = [...results.querySelectorAll('[data-paper]:not([hidden])')].map((c) => paperOf.get(c)).filter(Boolean);
+            if (papers.length === 0) return;
+            const format = b.dataset.export;
+            saveBlob(exportFile(papers, format), `codice-ia-${slugify(input.value) || 'resultados'}.${format === 'bibtex' ? 'bib' : 'ris'}`);
+            b.closest('details').open = false;
+            toast(`${papers.length} referencias exportadas en ${STYLES[format]}.`);
+        });
+    });
+
     // Búsquedas compartibles: /?q=tema ejecuta la búsqueda al abrir la página.
     const shared = new URLSearchParams(window.location.search).get('q')?.trim();
     if (shared) {
@@ -77,7 +141,10 @@ export default function initSearch() {
         results.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
         try {
-            const params = { query, limit: '15', abierto: onlyOpen() ? '1' : '0' };
+            const f = currentFilters();
+            const params = { query, limit: '15', abierto: onlyOpen() ? '1' : '0', orden: f.orden, traducir: f.traducir ? '1' : '0' };
+            if (f.desde) params.desde = String(f.desde);
+            if (f.hasta) params.hasta = String(f.hasta);
             const url = `${r.search}?${new URLSearchParams(params)}`;
             const data = await request(url, { signal: controller.signal });
             const papers = data.data ?? [];
@@ -90,7 +157,8 @@ export default function initSearch() {
                 return;
             }
 
-            renderPapers(papers, `${papers.length} artículos encontrados${data.openAccess ? ' de acceso abierto' : ''}${data.fallback ? ` (fuente: ${data.source})` : ''}`);
+            const translated = data.searchedAs ? ` · buscado en inglés como «${data.searchedAs}»` : '';
+            renderPapers(papers, `${papers.length} artículos encontrados${data.openAccess ? ' de acceso abierto' : ''}${data.fallback ? ` (fuente: ${data.source})` : ''}${translated}`);
             write(KEYS.search, { query, papers, savedAt: Date.now() });
             const shareUrl = new URL(window.location.href);
             shareUrl.searchParams.set('q', query);
@@ -162,6 +230,8 @@ export default function initSearch() {
         const canSummarize = Boolean(pdfUrl || paper.url || ids.DOI || ids.ArXiv || ids.PubMedCentral || withAbstract);
 
         card.dataset.paper = paper.paperId || String(index);
+        paperOf.set(card, paper);
+        card.querySelector('[data-action="cite"]').addEventListener('click', () => openCite(paper));
         card.dataset.hasPdf = String(paper.autoDownload ?? Boolean(pdfUrl || ids.ArXiv));
         card.dataset.hasAbstract = String(withAbstract);
 
@@ -329,6 +399,65 @@ export default function initSearch() {
             id === paper.paperId || (paper.paperId && entry.sourcePaperId === paper.paperId) || entry.titulo === paper.title || entry.title === paper.title);
         if (match) renderFullSummary(fullBox, match[1]);
     }
+}
+
+let citeState = { paper: null, style: 'apa' };
+
+/** Diálogo «Citar»: APA, MLA, IEEE, Vancouver, BibTeX y RIS; copia con formato y descarga. */
+function initCitations() {
+    const dialog = document.getElementById('cite-dialog');
+    if (!dialog) return;
+    try { citeState.style = localStorage.getItem(CITE_STYLE_KEY) || 'apa'; } catch { /* sin almacenamiento */ }
+    if (!STYLES[citeState.style]) citeState.style = 'apa';
+
+    dialog.querySelectorAll('[data-style]').forEach((tab) => tab.addEventListener('click', () => {
+        citeState.style = tab.dataset.style;
+        try { localStorage.setItem(CITE_STYLE_KEY, citeState.style); } catch { /* sin almacenamiento */ }
+        renderCite();
+    }));
+    dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
+    dialog.querySelector('[data-copy]').addEventListener('click', async () => {
+        try {
+            await copyCitation(cite(citeState.paper, citeState.style));
+            toast(`Cita ${STYLES[citeState.style]} copiada.`);
+        } catch {
+            toast('No se pudo copiar automáticamente: selecciona el texto y cópialo.', 'error');
+        }
+    });
+    dialog.querySelector('[data-download-cite]').addEventListener('click', () => {
+        const format = citeState.style === 'ris' ? 'ris' : 'bibtex';
+        saveBlob(exportFile([citeState.paper], format), `${slugify(citeState.paper.title) || 'articulo'}.${format === 'bibtex' ? 'bib' : 'ris'}`);
+    });
+}
+
+function openCite(paper) {
+    const dialog = document.getElementById('cite-dialog');
+    citeState.paper = paper;
+    slot(dialog, 'cite-paper').textContent = paper.title ?? '';
+    renderCite();
+    dialog.showModal();
+}
+
+function renderCite() {
+    const dialog = document.getElementById('cite-dialog');
+    const { style, paper } = citeState;
+    const code = style === 'bibtex' || style === 'ris';
+    const out = slot(dialog, 'cite-output');
+    out.classList.toggle('is-code', code);
+    // El HTML lo genera cite.js escapando todos los metadatos externos.
+    out.innerHTML = cite(paper, style).html;
+    dialog.querySelectorAll('[data-style]').forEach((tab) => {
+        const active = tab.dataset.style === style;
+        tab.setAttribute('aria-selected', String(active));
+        tab.setAttribute('aria-pressed', String(active));
+    });
+    dialog.querySelector('[data-download-cite] span').textContent = style === 'ris' ? 'Descargar .ris' : 'Descargar .bib';
+}
+
+function slugify(text) {
+    return String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
 }
 
 function authorsLabel(authors = []) {

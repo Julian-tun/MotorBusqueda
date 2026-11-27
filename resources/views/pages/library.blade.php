@@ -72,7 +72,7 @@
                             </span>
                         </div>
 
-                        <h2 class="mt-3 text-lg leading-snug font-bold tracking-tight text-midnight">{{ $item->displayTitle() }}</h2>
+                        <h2 class="mt-3 text-lg leading-snug font-bold tracking-tight text-heading">{{ $item->displayTitle() }}</h2>
                         <p class="mt-2 line-clamp-3 text-sm leading-6 text-ink-soft">{{ \Illuminate\Support\Str::limit($item->summary, 320) }}</p>
 
                         <details class="group mt-3">

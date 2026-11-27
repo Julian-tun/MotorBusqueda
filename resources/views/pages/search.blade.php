@@ -32,6 +32,34 @@
                         </label>
                     </div>
                 </fieldset>
+                <details class="filters mt-3" data-filters>
+                    <summary class="inline-flex items-center gap-2 rounded-lg px-1 py-1 text-sm font-semibold text-white/85 hover:text-white">
+                        <x-icon name="sliders-horizontal" /> Más filtros <span class="chip-accent hidden" data-filter-count></span>
+                    </summary>
+                    <div class="mt-3 grid gap-3 rounded-xl border border-white/15 bg-white/6 p-4 sm:grid-cols-[repeat(3,minmax(0,1fr))_auto] sm:items-end">
+                        <label class="text-sm text-white/80">
+                            <span class="mb-1.5 block font-semibold text-white">Desde el año</span>
+                            <input type="number" name="desde" class="input py-2.5" min="1900" max="2100" inputmode="numeric" placeholder="Ej.: 2019">
+                        </label>
+                        <label class="text-sm text-white/80">
+                            <span class="mb-1.5 block font-semibold text-white">Hasta el año</span>
+                            <input type="number" name="hasta" class="input py-2.5" min="1900" max="2100" inputmode="numeric" placeholder="Ej.: {{ now()->year }}">
+                        </label>
+                        <label class="text-sm text-white/80">
+                            <span class="mb-1.5 block font-semibold text-white">Ordenar por</span>
+                            <select name="orden" class="input py-2.5">
+                                <option value="relevance">Relevancia</option>
+                                <option value="recent">Más recientes</option>
+                                <option value="cited">Más citados</option>
+                            </select>
+                        </label>
+                        <button type="button" class="btn btn-ghost-dark" data-clear-filters>Limpiar</button>
+                        <label class="flex cursor-pointer items-start gap-3 text-sm text-white/80 sm:col-span-4">
+                            <input type="checkbox" name="traducir" value="1" class="mt-0.5 size-4.5 shrink-0 accent-sky">
+                            <span><strong class="text-white"><x-icon name="languages" class="mr-1 size-4 align-[-3px]" />Traducir mi búsqueda al inglés</strong> · la mayoría de los artículos científicos están en inglés, así encontrarás muchos más.</span>
+                        </label>
+                    </div>
+                </details>
                 <div class="mt-3 flex flex-wrap items-center gap-2" aria-label="Temas sugeridos">
                     <span class="text-sm text-white/60">Prueba con:</span>
                     @foreach ($topics as $query => $label)
@@ -61,10 +89,20 @@
                 <h2 id="results-title" class="section-title">Resultados</h2>
                 <p id="result-count" class="mt-1 text-sm text-ink-soft" role="status" aria-live="polite">Realiza una búsqueda para comenzar.</p>
             </div>
-            <div class="segmented self-start sm:self-auto" role="group" aria-label="Filtrar resultados" data-filter-group hidden>
-                <button type="button" data-filter="all" aria-pressed="true">Todos</button>
-                <button type="button" data-filter="pdf" aria-pressed="false">Descarga automática</button>
-                <button type="button" data-filter="abstract" aria-pressed="false">Con abstract</button>
+            <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto" data-filter-group hidden>
+                <div class="segmented" role="group" aria-label="Filtrar resultados">
+                    <button type="button" data-filter="all" aria-pressed="true">Todos</button>
+                    <button type="button" data-filter="pdf" aria-pressed="false">Descarga automática</button>
+                    <button type="button" data-filter="abstract" aria-pressed="false">Con abstract</button>
+                </div>
+                <details class="menu">
+                    <summary class="btn btn-secondary btn-sm"><x-icon name="download" /> Exportar</summary>
+                    <div class="menu-panel" role="menu">
+                        <p class="px-3 pt-1 pb-2 text-xs text-ink-soft">Resultados visibles, para Zotero, Mendeley o EndNote.</p>
+                        <button type="button" role="menuitem" data-export="bibtex"><x-icon name="file-text" /> BibTeX (.bib)</button>
+                        <button type="button" role="menuitem" data-export="ris"><x-icon name="file-text" /> RIS (.ris)</button>
+                    </div>
+                </details>
             </div>
         </div>
         <div id="results" class="grid gap-4" aria-busy="false">
@@ -93,7 +131,7 @@
                 </span>
             </div>
 
-            <h3 class="mt-3 text-lg leading-snug font-bold tracking-tight text-midnight sm:text-xl">
+            <h3 class="mt-3 text-lg leading-snug font-bold tracking-tight text-heading sm:text-xl">
                 <a class="decoration-primary/40 underline-offset-4 hover:text-primary hover:underline" data-slot="title" target="_blank" rel="noopener noreferrer"></a>
             </h3>
             <p class="mt-1 text-sm text-ink-soft" data-slot="authors"></p>
@@ -107,6 +145,7 @@
                 <button type="button" class="btn btn-primary col-span-2" data-action="full"></button>
                 <button type="button" class="btn btn-secondary" data-action="pdf"><x-icon name="download" /> Descargar PDF</button>
                 <button type="button" class="btn btn-ghost" data-action="abstract"><x-icon name="sparkles" /> Resumen rápido</button>
+                <button type="button" class="btn btn-secondary" data-action="cite"><x-icon name="quote" /> Citar</button>
                 <a class="btn btn-secondary" data-slot="link" target="_blank" rel="noopener noreferrer">
                     <x-icon name="external-link" /> Ver original
                 </a>
@@ -127,7 +166,7 @@
 
     <template id="full-summary-template">
         <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <strong class="flex items-center gap-2 text-midnight"><x-icon name="file-text" class="text-primary" /> <span data-slot="heading">Resumen del artículo</span></strong>
+            <strong class="flex items-center gap-2 text-heading"><x-icon name="file-text" class="text-primary" /> <span data-slot="heading">Resumen del artículo</span></strong>
             <span class="chip-neutral" data-slot="source"></span>
         </div>
         <p class="alert alert-warn mb-3" data-slot="notice" hidden></p>
@@ -166,6 +205,29 @@
             <div class="skeleton-line w-5/6"></div>
         </div>
     </template>
+
+    <dialog id="cite-dialog" class="modal modal-wide" aria-labelledby="cite-title">
+        <div class="p-5 sm:p-6">
+            <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <h2 id="cite-title" class="text-lg font-bold">Citar este artículo</h2>
+                    <p class="mt-0.5 line-clamp-2 text-sm text-ink-soft" data-slot="cite-paper"></p>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm -mr-2 px-2" data-close aria-label="Cerrar"><x-icon name="x" class="size-5" /></button>
+            </div>
+            <div class="segmented mt-4 flex w-full overflow-x-auto" role="tablist" aria-label="Estilo de cita">
+                @foreach (['apa' => 'APA', 'mla' => 'MLA', 'ieee' => 'IEEE', 'vancouver' => 'Vancouver', 'bibtex' => 'BibTeX', 'ris' => 'RIS'] as $style => $label)
+                    <button type="button" role="tab" data-style="{{ $style }}" aria-selected="false" aria-pressed="false">{{ $label }}</button>
+                @endforeach
+            </div>
+            <div class="citation-box mt-4" data-slot="cite-output" tabindex="0" aria-live="polite"></div>
+            <p class="mt-2 text-xs text-ink-soft">Generada con los metadatos de la fuente: revisa mayúsculas, volumen y páginas antes de entregarla.</p>
+            <div class="mt-5 grid gap-2 sm:flex sm:justify-end">
+                <button type="button" class="btn btn-secondary" data-download-cite><x-icon name="download" /> <span>Descargar</span></button>
+                <button type="button" class="btn btn-primary" data-copy><x-icon name="copy" /> Copiar cita</button>
+            </div>
+        </div>
+    </dialog>
 
     <div hidden
          data-routes

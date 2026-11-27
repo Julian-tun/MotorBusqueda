@@ -22,7 +22,8 @@
     <title>{{ $fullTitle }}</title>
     <meta name="description" content="{{ $description }}">
     <meta name="theme-color" content="#0b1b33">
-    <meta name="color-scheme" content="light">
+    <meta name="color-scheme" content="light dark">
+    <script src="{{ asset('theme.js') }}"></script>
 
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="{{ $brand }}">
@@ -35,6 +36,10 @@
 
     <link rel="icon" href="{{ asset('favicon-32.png') }}" type="image/png" sizes="32x32">
     <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
+    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="{{ $brand }}">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -54,12 +59,18 @@
                 </a>
             </div>
 
-            <div class="hidden items-center gap-1 md:flex">
-                @foreach ($nav as [$route, $icon, $label])
-                    <a href="{{ route($route) }}" class="nav-link" @if (request()->routeIs($route)) aria-current="page" @endif>
-                        <x-icon :name="$icon" /> {{ $label }}
-                    </a>
-                @endforeach
+            <div class="flex items-center gap-1">
+                <div class="hidden items-center gap-1 md:flex">
+                    @foreach ($nav as [$route, $icon, $label])
+                        <a href="{{ route($route) }}" class="nav-link" @if (request()->routeIs($route)) aria-current="page" @endif>
+                            <x-icon :name="$icon" /> {{ $label }}
+                        </a>
+                    @endforeach
+                </div>
+                <button type="button" class="theme-toggle" data-theme-toggle aria-label="Cambiar a modo oscuro" title="Cambiar tema">
+                    <span data-theme-icon="dark"><x-icon name="moon" class="size-5" /></span>
+                    <span data-theme-icon="light" hidden><x-icon name="sun" class="size-5" /></span>
+                </button>
             </div>
         </nav>
     </header>
@@ -80,6 +91,11 @@
             <div>
                 <p><strong class="text-ink">{{ $brand }}</strong> · {{ config('codice.branding.project') }}.</p>
                 <p class="mt-1 max-w-xl">Fuentes: Semantic Scholar, OpenAlex y Europe PMC. Los resúmenes se generan con IA: verifícalos siempre con el artículo original.</p>
+                <p class="mt-3 flex flex-wrap gap-x-4 gap-y-1 font-medium">
+                    <a class="hover:text-primary hover:underline" href="{{ route('about') }}">Acerca de</a>
+                    <a class="hover:text-primary hover:underline" href="{{ route('privacy') }}">Privacidad</a>
+                    <a class="hover:text-primary hover:underline" href="{{ route('terms') }}">Términos de uso</a>
+                </p>
             </div>
             <div class="flex items-center gap-3">
                 <span>Desarrollado por {{ config('codice.branding.studio') }}</span>

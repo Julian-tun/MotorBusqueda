@@ -3,6 +3,7 @@
 namespace App\Services\Search;
 
 use App\Data\Paper;
+use App\Data\SearchFilters;
 use App\Exceptions\SearchException;
 
 interface PaperSource
@@ -18,10 +19,10 @@ interface PaperSource
     public function isConfigured(): bool;
 
     /**
-     * @param  bool  $openAccess  solo artículos con texto completo de acceso abierto
+     * @param  SearchFilters  $filters  acceso abierto y rango de años
      * @return list<Paper>
      *
      * @throws SearchException
      */
-    public function search(string $query, int $limit, bool $openAccess = false): array;
+    public function search(string $query, int $limit, SearchFilters $filters = new SearchFilters): array;
 }

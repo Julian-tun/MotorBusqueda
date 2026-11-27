@@ -1,0 +1,23 @@
+{
+    "name": "Códice IA — Investigación científica con IA",
+    "short_name": "Códice IA",
+    "description": "Busca artículos científicos, resúmelos con IA, conversa con ellos y compáralos.",
+    "lang": "es",
+    "dir": "ltr",
+    "id": "/",
+    "start_url": "/?source=pwa",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "any",
+    "background_color": "#0b1b33",
+    "theme_color": "#0b1b33",
+    "categories": ["education", "productivity", "books"],
+    "icons": [
+        { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+        { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    ],
+    "shortcuts": [
+        { "name": "Biblioteca", "url": "/biblioteca", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+        { "name": "Subir PDF", "url": "/subir-pdf", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+    ]
+}

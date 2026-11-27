@@ -1,12 +1,14 @@
 import {
     createIcons,
     ArrowLeft, BookOpen, CircleAlert, CircleCheck, Database, Download, ExternalLink, FileQuestion, FileText, FileUp,
-    GitCompare, Library, LoaderCircle, MessageSquareText, Search, ShieldCheck, Sparkles, Trash2, TriangleAlert, X,
+    GitCompare, Info, Languages, Library, LoaderCircle, MessageSquareText, Moon, Quote, Copy, Scale, Search, Share2,
+    ShieldCheck, SlidersHorizontal, Sparkles, Sun, Trash2, TriangleAlert, X,
 } from 'lucide';
 
 const ICONS = {
     ArrowLeft, BookOpen, CircleAlert, CircleCheck, Database, Download, ExternalLink, FileQuestion, FileText, FileUp,
-    GitCompare, Library, LoaderCircle, MessageSquareText, Search, ShieldCheck, Sparkles, Trash2, TriangleAlert, X,
+    GitCompare, Info, Languages, Library, LoaderCircle, MessageSquareText, Moon, Quote, Copy, Scale, Search, Share2,
+    ShieldCheck, SlidersHorizontal, Sparkles, Sun, Trash2, TriangleAlert, X,
 };
 
 /** Reemplaza los <i data-lucide="…"> (también los insertados después) por SVG. */
@@ -68,7 +70,7 @@ export function toast(text, type = 'info') {
     item.setAttribute('role', type === 'error' ? 'alert' : 'status');
     const icon = document.createElement('i');
     icon.dataset.lucide = type === 'error' ? 'circle-alert' : 'circle-check';
-    icon.className = `mt-0.5 size-4 shrink-0 ${type === 'error' ? 'text-[#fda4af]' : 'text-primary'}`;
+    icon.className = `mt-0.5 size-4 shrink-0 ${type === 'error' ? 'text-[#fda4af]' : 'text-sky'}`;
     const p = document.createElement('p');
     p.textContent = text;
     item.append(icon, p);

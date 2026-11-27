@@ -41,12 +41,75 @@
     --color-warn: #9a5b00;
     --color-warn-soft: #fff6e5;
 
+    /* Tonos semánticos (cambian en modo oscuro). */
+    --color-heading: #0b1b33;
+    --color-primary-hover: #d9e9f8;
+    --color-danger-line: #f5c2bd;
+    --color-danger-hover: #fbd9d5;
+    --color-success-line: #b7e2c8;
+    --color-warn-line: #f3d9a8;
+
     --radius-card: 1.25rem;
     --radius-panel: 0.875rem;
 
     --shadow-card: 0 1px 2px rgb(16 24 40 / 0.05), 0 6px 24px -8px rgb(16 24 40 / 0.1);
     --shadow-float: 0 20px 50px -12px rgb(11 27 51 / 0.35);
     --shadow-focus: 0 0 0 4px rgb(10 95 168 / 0.18);
+}
+
+/*
+| Modo oscuro: se redefinen los tokens (todas las utilidades usan var(--color-*)).
+| La cabecera, las bandas y los toasts ya son oscuros y no cambian. Contraste AA revisado.
+*/
+:root[data-theme='dark'] {
+    color-scheme: dark;
+
+    --color-primary: #5aaef0;
+    --color-primary-strong: #a8d4f7;
+    --color-primary-soft: #12263f;
+    --color-primary-line: #24476f;
+    --color-primary-hover: #183353;
+    --color-accent-strong: #f3b75e;
+    --color-accent-soft: #2d2212;
+
+    --color-paper: #0a1120;
+    --color-surface: #111b2e;
+    --color-line: #22304a;
+    --color-line-strong: #31435f;
+    --color-ink: #e4eaf3;
+    --color-ink-soft: #a2afc3;
+    --color-ink-faint: #75839b;
+    --color-heading: #f2f6fc;
+
+    --color-success: #6dd69c;
+    --color-success-soft: #0f2a1e;
+    --color-success-line: #1f5a3c;
+    --color-danger: #ff9b90;
+    --color-danger-soft: #2e1517;
+    --color-danger-line: #6b2b2a;
+    --color-danger-hover: #3d1c1e;
+    --color-warn: #f3c46c;
+    --color-warn-soft: #2a2011;
+    --color-warn-line: #5f4718;
+
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 28px -10px rgb(0 0 0 / 0.55);
+    --shadow-focus: 0 0 0 4px rgb(90 174 240 / 0.25);
+}
+
+/* Botones sólidos: fondo más profundo que el azul de texto para mantener el contraste con blanco. */
+:root[data-theme='dark'] .btn-primary,
+:root[data-theme='dark'] .chat-message.is-user {
+    background-color: #1c6bb0;
+    border-color: #1c6bb0;
+}
+
+:root[data-theme='dark'] .btn-primary:hover {
+    background-color: #2479c2;
+}
+
+:root[data-theme='dark'] .site-header,
+:root[data-theme='dark'] .page-band {
+    background-color: #070f1d;
 }
 
 @layer base {
@@ -98,7 +161,7 @@
     }
 
     .skip-link {
-        @apply sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-xl focus:bg-white focus:px-4 focus:py-2 focus:font-bold focus:text-ink;
+        @apply sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-xl focus:bg-surface focus:px-4 focus:py-2 focus:font-bold focus:text-ink;
     }
 
     /* --- Cabecera y navegación --------------------------------------------- */
@@ -116,7 +179,7 @@
 
     /* Barra inferior en celulares (navegación con el pulgar). */
     .tabbar {
-        @apply fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 border-t border-line bg-white/95 backdrop-blur-lg md:hidden;
+        @apply fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 border-t border-line bg-surface/95 backdrop-blur-lg md:hidden;
         padding-bottom: env(safe-area-inset-bottom);
     }
 
@@ -232,7 +295,7 @@
     }
 
     .btn-ghost {
-        @apply border border-primary-line bg-primary-soft text-primary-strong hover:bg-[#d9e9f8];
+        @apply border border-primary-line bg-primary-soft text-primary-strong hover:bg-primary-hover;
     }
 
     .btn-ghost-dark {
@@ -240,7 +303,7 @@
     }
 
     .btn-danger {
-        @apply border border-[#f5c2bd] bg-danger-soft text-danger hover:bg-[#fbd9d5];
+        @apply border border-danger-line bg-danger-soft text-danger hover:bg-danger-hover;
     }
 
     .pro-lock::after {
@@ -308,7 +371,7 @@
     }
 
     .alert-error {
-        @apply border-[#f5c2bd] bg-danger-soft text-danger;
+        @apply border-danger-line bg-danger-soft text-danger;
     }
 
     .alert-info {
@@ -316,11 +379,11 @@
     }
 
     .alert-success {
-        @apply border-[#b7e2c8] bg-success-soft text-success;
+        @apply border-success-line bg-success-soft text-success;
     }
 
     .alert-warn {
-        @apply border-[#f3d9a8] bg-warn-soft text-warn;
+        @apply border-warn-line bg-warn-soft text-warn;
     }
 
     .skeleton-line {
@@ -349,11 +412,33 @@
     }
 
     .academic-content h4 {
-        @apply mt-4 mb-2 font-bold tracking-tight text-midnight first:mt-0;
+        @apply mt-4 mb-2 font-bold tracking-tight text-heading first:mt-0;
     }
 
     .academic-content strong {
-        @apply font-bold text-midnight;
+        @apply font-bold text-heading;
+    }
+
+    /* Páginas informativas (acerca de, privacidad, términos). */
+    .legal-content {
+        @apply leading-7 text-ink;
+    }
+
+    .legal-content h2 {
+        @apply mt-8 mb-2 text-lg font-bold tracking-tight text-heading first:mt-0;
+    }
+
+    .legal-content p,
+    .legal-content ul {
+        @apply mb-3 max-w-prose;
+    }
+
+    .legal-content ul {
+        @apply list-disc space-y-1.5 pl-5 marker:text-primary;
+    }
+
+    .legal-content a {
+        @apply font-semibold text-primary underline-offset-2 hover:underline;
     }
 
     .nice-bullet {
@@ -405,7 +490,7 @@
     }
 
     .chat-message.is-error {
-        @apply self-start border-[#f5c2bd] bg-danger-soft text-danger;
+        @apply self-start border-danger-line bg-danger-soft text-danger;
     }
 
     .prompt-chip {
@@ -436,6 +521,44 @@
 
     dialog.modal {
         @apply m-auto w-[min(28rem,calc(100%-2rem))] rounded-2xl border-0 bg-surface p-0 text-ink shadow-[var(--shadow-float)];
+    }
+
+    dialog.modal.modal-wide {
+        @apply w-[min(42rem,calc(100%-2rem))];
+    }
+
+    .citation-box {
+        @apply max-h-72 overflow-auto rounded-xl border border-line bg-paper p-4 text-[0.95rem] leading-7 break-words text-ink;
+    }
+
+    .citation-box.is-code {
+        @apply font-mono text-[0.8rem] leading-6 whitespace-pre;
+    }
+
+    /* Menú desplegable sin JS (details/summary). */
+    .menu {
+        @apply relative;
+    }
+
+    .menu > summary {
+        @apply list-none;
+    }
+
+    .menu > summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .menu-panel {
+        @apply absolute right-0 z-30 mt-2 w-64 rounded-xl border border-line bg-surface p-1.5 text-sm shadow-[var(--shadow-float)];
+    }
+
+    .menu-panel button,
+    .menu-panel a {
+        @apply flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left font-medium text-ink hover:bg-primary-soft;
+    }
+
+    .theme-toggle {
+        @apply inline-grid size-10 place-items-center rounded-lg text-white/75 transition hover:bg-white/10 hover:text-white;
     }
 
     dialog.modal::backdrop {

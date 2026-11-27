@@ -11,7 +11,7 @@
     @else
         <div class="mb-5">
             <span class="eyebrow"><x-icon name="message-square-text" /> Chatbot académico <span class="badge-pro">IA PRO</span></span>
-            <h1 class="mt-2 text-xl leading-snug font-bold tracking-tight text-midnight sm:text-2xl">{{ $summary->displayTitle() }}</h1>
+            <h1 class="mt-2 text-xl leading-snug font-bold tracking-tight text-heading sm:text-2xl">{{ $summary->displayTitle() }}</h1>
         </div>
 
         <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
@@ -34,7 +34,7 @@
             </section>
 
             <aside class="card lg:sticky lg:top-24">
-                <h2 class="font-bold text-midnight">Sobre este artículo</h2>
+                <h2 class="font-bold text-heading">Sobre este artículo</h2>
                 <p @class(['mt-3 flex gap-2 font-medium', 'alert alert-success' => $hasText, 'alert alert-warn' => ! $hasText])>
                     <x-icon :name="$hasText ? 'circle-check' : 'triangle-alert'" class="mt-0.5" />
                     {{ $hasText ? 'Texto completo disponible para respuestas detalladas.' : 'No hay texto completo guardado; se usará el resumen.' }}

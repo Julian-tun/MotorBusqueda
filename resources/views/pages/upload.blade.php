@@ -43,7 +43,7 @@
         </section>
 
         <aside class="card">
-            <h2 class="font-bold text-midnight">Para un mejor resultado</h2>
+            <h2 class="font-bold text-heading">Para un mejor resultado</h2>
             <ul class="mt-3 grid gap-3 text-sm text-ink-soft">
                 @foreach ([
                     ['circle-check', 'El PDF debe tener texto seleccionable (no una imagen escaneada).'],
@@ -58,7 +58,7 @@
 
     <template id="full-summary-template">
         <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <strong class="min-w-0 text-midnight">Resumen: <span data-slot="title"></span></strong>
+            <strong class="min-w-0 text-heading">Resumen: <span data-slot="title"></span></strong>
             <span class="chip-neutral" data-slot="source"></span>
         </div>
         <p class="alert alert-warn mb-3" data-slot="warning" hidden></p>

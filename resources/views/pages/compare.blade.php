@@ -2,7 +2,7 @@
     description="Compara objetivos, metodología, resultados y conclusiones de varios artículos con IA.">
     <div class="mb-5">
         <span class="eyebrow"><x-icon name="git-compare" /> Comparador IA <span class="badge-pro">IA PRO</span></span>
-        <h1 class="mt-2 text-2xl font-bold tracking-tight text-midnight sm:text-3xl">Comparación académica de artículos</h1>
+        <h1 class="mt-2 text-2xl font-bold tracking-tight text-heading sm:text-3xl">Comparación académica de artículos</h1>
     </div>
 
     <section class="card">
@@ -21,7 +21,7 @@
                 @foreach ($docs as $doc)
                     <li class="panel-muted" data-compare-id="{{ $doc->paperId }}">
                         <span class="chip-neutral tabular-nums">Artículo {{ $loop->iteration }}</span>
-                        <strong class="mt-2 block leading-snug text-midnight">{{ $doc->displayTitle() }}</strong>
+                        <strong class="mt-2 block leading-snug text-heading">{{ $doc->displayTitle() }}</strong>
                         <p class="mt-2 line-clamp-3 text-sm leading-6 text-ink-soft">{{ \Illuminate\Support\Str::limit($doc->summary, 240) }}</p>
                     </li>
                 @endforeach

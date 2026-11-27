@@ -15,7 +15,8 @@ class SearchController extends Controller
 {
     public function __invoke(SearchRequest $request, SearchPapers $search): JsonResponse
     {
-        $result = $search($request->searchQuery(), $request->limit(), $request->openAccess());
+        $filters = $request->filters();
+        $result = $search($request->searchQuery(), $request->limit(), $filters, $request->translate());
 
         return response()->json([
             'data' => array_map(fn (Paper $p) => $p->toArray(), $result->papers),
@@ -23,7 +24,9 @@ class SearchController extends Controller
             'source' => $result->source,
             'fallback' => $result->fallback,
             'notice' => $result->notice,
-            'openAccess' => $request->openAccess(),
+            'openAccess' => $filters->openAccess,
+            'searchedAs' => $result->searchedAs,
+            'filters' => ['desde' => $filters->yearFrom, 'hasta' => $filters->yearTo, 'orden' => $filters->sort],
         ]);
     }
 }

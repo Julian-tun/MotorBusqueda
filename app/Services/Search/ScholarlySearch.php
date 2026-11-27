@@ -3,6 +3,7 @@
 namespace App\Services\Search;
 
 use App\Data\Paper;
+use App\Data\SearchFilters;
 use App\Data\SearchResult;
 use App\Exceptions\SearchException;
 use Illuminate\Contracts\Cache\Repository as Cache;
@@ -25,7 +26,7 @@ final class ScholarlySearch
     /**
      * @throws SearchException
      */
-    public function search(string $query, int $limit = 10, bool $openAccess = false): SearchResult
+    public function search(string $query, int $limit = 10, SearchFilters $filters = new SearchFilters): SearchResult
     {
         $query = trim((string) preg_replace('/\s+/u', ' ', $query));
         $limit = max(1, min((int) config('codice.search.max_results', 20), $limit));
@@ -34,7 +35,7 @@ final class ScholarlySearch
             throw new SearchException('Escribe un tema de búsqueda.', 400);
         }
 
-        $key = 'search:v2:'.md5(mb_strtolower($query, 'UTF-8').'|'.$limit.'|'.(int) $openAccess);
+        $key = 'search:v3:'.md5(mb_strtolower($query, 'UTF-8').'|'.$limit.'|'.$filters->cacheKey());
         $cached = $this->cache->get($key);
 
         if (is_array($cached) && isset($cached['papers'], $cached['source'])) {
@@ -46,7 +47,7 @@ final class ScholarlySearch
             );
         }
 
-        $result = $this->searchSources($query, $limit, $openAccess);
+        $result = $this->searchSources($query, $limit, $filters);
 
         // Solo se cachean resultados no vacíos de la fuente principal o de respaldo.
         if ($result->papers !== []) {
@@ -61,16 +62,16 @@ final class ScholarlySearch
         return $result;
     }
 
-    private function searchSources(string $query, int $limit, bool $openAccess): SearchResult
+    private function searchSources(string $query, int $limit, SearchFilters $filters): SearchResult
     {
         if (! $this->primary->isConfigured()) {
             Log::warning('SEMANTIC_SCHOLAR_API_KEY no definida: se usa OpenAlex.');
 
-            return new SearchResult($this->fallback->search($query, $limit, $openAccess), $this->fallback->name(), true);
+            return new SearchResult($this->fallback->search($query, $limit, $filters), $this->fallback->name(), true);
         }
 
         try {
-            return new SearchResult($this->primary->search($query, $limit, $openAccess), $this->primary->name());
+            return new SearchResult($this->primary->search($query, $limit, $filters), $this->primary->name());
         } catch (SearchException $primaryError) {
             if (! $primaryError->isTransient()) {
                 throw $primaryError;
@@ -83,7 +84,7 @@ final class ScholarlySearch
 
             try {
                 return new SearchResult(
-                    $this->fallback->search($query, $limit, $openAccess),
+                    $this->fallback->search($query, $limit, $filters),
                     $this->fallback->name(),
                     true,
                     'Semantic Scholar no respondió; resultados obtenidos de OpenAlex.',

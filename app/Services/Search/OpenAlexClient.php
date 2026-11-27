@@ -3,6 +3,7 @@
 namespace App\Services\Search;
 
 use App\Data\Paper;
+use App\Data\SearchFilters;
 use App\Exceptions\SearchException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory as Http;
@@ -30,7 +31,7 @@ final class OpenAlexClient implements PaperSource
         return true;
     }
 
-    public function search(string $query, int $limit, bool $openAccess = false): array
+    public function search(string $query, int $limit, SearchFilters $filters = new SearchFilters): array
     {
         $params = [
             'search' => $query,
@@ -38,9 +39,14 @@ final class OpenAlexClient implements PaperSource
             'select' => self::SELECT,
         ];
 
-        if ($openAccess) {
+        $filter = array_filter([
             // Acceso abierto, con abstract y solo artículos o revisiones (descarta datasets, capítulos sueltos, etc.).
-            $params['filter'] = 'open_access.is_oa:true,has_abstract:true,type:article|review';
+            $filters->openAccess ? 'open_access.is_oa:true,has_abstract:true,type:article|review' : null,
+            $filters->openAlexYear(),
+        ]);
+
+        if ($filter !== []) {
+            $params['filter'] = implode(',', $filter);
         }
 
         $email = trim((string) config('codice.search.contact_email'));
