@@ -20,6 +20,11 @@ return [
         'retries' => 2,
     ],
 
+    'http' => [
+        // User-Agent de las llamadas a APIs académicas (las descargas de PDF usan uno de navegador).
+        'user_agent' => 'CodiceIA/2.0 (+academic search)',
+    ],
+
     'search' => [
         'semantic_scholar' => [
             'api_key' => env('SEMANTIC_SCHOLAR_API_KEY', ''),

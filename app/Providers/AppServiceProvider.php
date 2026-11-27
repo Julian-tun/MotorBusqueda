@@ -8,6 +8,9 @@ use App\Repositories\InMemory\InMemoryArticleTextRepository;
 use App\Repositories\InMemory\InMemorySummaryRepository;
 use App\Repositories\Mongo\MongoArticleTextRepository;
 use App\Repositories\Mongo\MongoSummaryRepository;
+use App\Services\Ai\AiChat;
+use App\Services\Ai\OpenAiChat;
+use App\Support\UrlGuard;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -18,6 +21,9 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->registerRepositories();
+
+        $this->app->bind(AiChat::class, OpenAiChat::class);
+        $this->app->singleton(UrlGuard::class, fn () => new UrlGuard);
     }
 
     /**

@@ -1,6 +1,6 @@
 # Estado de la migración y trabajo pendiente
 
-> Documento de traspaso. Resume **todo lo hecho** hasta el cierre de la Fase 2 y **todo lo que falta**
+> Documento de traspaso. Resume **todo lo hecho** hasta el cierre de la Fase 3 y **todo lo que falta**
 > (Fases 2 a 9) con el nivel de detalle necesario para retomarlo sin perder nada.
 > Referencia principal: [`00-analisis.md`](00-analisis.md) (inventario, hallazgos y arquitectura).
 
@@ -64,25 +64,25 @@ docker run --rm --network codice-test -e MONGO_TEST_URI=mongodb://codice-mongo:2
 
 Pendiente del propietario: ejecutar `php artisan codice:mongo-indexes --dry-run` contra Atlas y, si no hay duplicados, sin `--dry-run` (se hará en el corte, Fase 9).
 
+### Fase 3 — Integraciones externas ✅
+
+| Elemento | Detalle |
+|---|---|
+| Búsqueda | `SemanticScholarClient` (cabecera `x-api-key`, mismos `fields`), `OpenAlexClient` (respaldo: abstract reconstruido desde `abstract_inverted_index`, DOI, PDF OA, citas, revista, `mailto=CONTACT_EMAIL`) y `ScholarlySearch` (agregador). Si Semantic Scholar responde 429/5xx/sin conexión o no hay API key, se usa OpenAlex (B9). Caché de 30 min por consulta normalizada. DTOs `Data\Paper` (su `toArray()` es exactamente el JSON que espera el frontend) y `Data\SearchResult`. |
+| IA | Contrato `Services\Ai\AiChat` + `OpenAiChat` (`withToken`, timeout 90 s, reintentos con espera solo en 429/5xx/conexión). `Services\Ai\Prompts` con los 4 prompts copiados **literalmente** del legado. |
+| SSRF (S5) | `Support\UrlGuard`: solo http/https, sin credenciales, puertos 80/443/≥1024, resolución DNS y bloqueo de IPs privadas, loopback, link-local, metadatos, CGNAT, ULA IPv6 e IPv4 mapeada. La IP validada se fija con `CURLOPT_RESOLVE` (anti DNS rebinding). |
+| PDF | `PdfDownloader` (candidatos pdfUrl → articleUrl → doi.org, 6 patrones para hallar el PDF en HTML, redirecciones seguidas a mano y validadas, límite de 40 MB). `PdfTextExtractor` (`pdftotext` vía Symfony Process sin shell → PDFParser si ≤ 6 MB). `PdfSectionExtractor`: implementación única (B2). |
+| Errores | Jerarquía `ExternalServiceException` (`SearchException`, `AiException`, `PdfException`) con `status` HTTP y `details`, más `UnsafeUrlException`. |
+| Compatibilidad | Test de **caracterización**: el contexto generado es idéntico byte a byte al de `construirContextoImportante()` del legado (copiado en `tests/Fixtures/legacy_sections.php`) en 7 escenarios, así que los `paperId` legados se siguen calculando igual. |
+| Tests | 97 en verde (`Http::fake`, PDFs reales generados con Dompdf, `pdftotext` del contenedor). |
+
 ---
 
-## 2. Lo que falta (Fases 3 a 9)
+## 2. Lo que falta (Fases 4 a 9)
 
 > Regla para todas las fases: un commit por fase (o por bloque grande), sin romper `main`.
 > Cada fase termina con sus tests en verde dentro de Docker:
 > `docker compose run --rm app composer test`.
-
-### Fase 3 — Integraciones externas
-- [ ] `Services/Search/SemanticScholarClient` (cabecera `x-api-key`, mismos `fields`, límite 1–20, 429 → excepción tipada).
-- [ ] `Services/Search/OpenAlexClient` como **respaldo** cuando Semantic Scholar devuelve 429 o 5xx. Reconstruir el abstract desde `abstract_inverted_index`, mapear DOI, `open_access.oa_url`, `cited_by_count` y `primary_location.source.display_name`. Enviar `mailto=CONTACT_EMAIL` si existe.
-- [ ] `Services/Search/ScholarlySearch` (agregador): normaliza a DTO `Data/Paper` (`paperId, title, authors[], year, abstract, url, openAccessPdf{url}, citationCount, venue, externalIds, source`). Caché de 30 min por consulta.
-- [ ] `Services/Ai/OpenAiChat`: `Http::withToken()->timeout(90)->retry(2, …)` solo para 429/5xx. Mensajes de error iguales en espíritu a los actuales.
-- [ ] `Services/Ai/Prompts`: copiar **literalmente** los prompts de `legacy/` (abstract de 4 apartados, resumen de 9 apartados sin Markdown, chatbot con 8 tipos, comparador con tabla Markdown).
-- [ ] `Support/UrlGuard` (**SSRF**, S5): solo `http/https`; resolver DNS y rechazar IPs privadas, loopback, link-local, `169.254.169.254` y reservadas; validar también cada redirección (seguir redirecciones a mano, máx. 8).
-- [ ] `Services/Pdf/PdfDownloader`: portar `descargarPdfAutomatico`, `buscarPdfEnHtml` (6 patrones regex), `unirUrlRelativa`, `limpiarBinarioPdf`, `parecePdf`, candidatos (pdfUrl, articleUrl, `https://doi.org/<doi>`), User-Agent y Referer iguales. Límite de 40 MB por descarga.
-- [ ] `Services/Pdf/PdfTextExtractor`: `pdftotext -layout -enc UTF-8` con `Symfony\Process` (sin `shell_exec`) → respaldo PDFParser si ≤6 MB.
-- [ ] `Services/Pdf/PdfSectionExtractor`: **una sola** implementación (B2) de `normalizarTextoPdf`, `recortarDesdeReferencias`, `limitarTexto`, `encontrarSeccion`, `construirContextoImportante` (7 secciones, 3 500 chars por sección, 22 000 en total, muestreo inicio/medio/final si hay menos de 7 000).
-- [ ] Tests con `Http::fake()` y un PDF de prueba en `tests/Fixtures/`.
 
 ### Fase 4 — Casos de uso (Actions)
 - [ ] `SearchPapers` (F2): filtra igual que la UI (con título y con abstract, PDF o URL; máx. 10 visibles).
