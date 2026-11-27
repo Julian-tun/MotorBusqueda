@@ -37,6 +37,9 @@ return [
         'cache_minutes' => 30,
     ],
 
+    // "mongodb" (producción) o "memory" (desarrollo sin base de datos; los datos se pierden).
+    'storage' => env('CODICE_STORAGE', 'mongodb'),
+
     'mongo' => [
         'summaries_collection' => env('MONGO_COLLECTION', 'resumenes_cache'),
         'texts_collection' => env('MONGO_TEXT_COLLECTION', 'textos_articulos'),

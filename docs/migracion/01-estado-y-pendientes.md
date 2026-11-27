@@ -1,6 +1,6 @@
 # Estado de la migración y trabajo pendiente
 
-> Documento de traspaso. Resume **todo lo hecho** hasta el cierre de la Fase 1 y **todo lo que falta**
+> Documento de traspaso. Resume **todo lo hecho** hasta el cierre de la Fase 2 y **todo lo que falta**
 > (Fases 2 a 9) con el nivel de detalle necesario para retomarlo sin perder nada.
 > Referencia principal: [`00-analisis.md`](00-analisis.md) (inventario, hallazgos y arquitectura).
 
@@ -41,22 +41,36 @@ Commit `docs: fase 0 - estudio y analisis...`
 | `compose.yaml` | Desarrollo local: `docker compose up -d --build` → http://localhost:8080. Perfil `assets` para `npm run dev`. |
 | Verificado | Imagen `codice-ia:dev` construida: PHP 8.4.28 con `mongodb`, `intl`, `gd`, `zip` y OPcache cargados, y `pdftotext` 25.03. |
 
+### Fase 2 — Capa de datos MongoDB ✅
+
+| Elemento | Detalle |
+|---|---|
+| Modelos | `App\Models\Summary` y `App\Models\ArticleText` (laravel-mongodb). La colección sale de `config('codice.mongo.*')`, es decir, de `MONGO_COLLECTION` / `MONGO_TEXT_COLLECTION`. **Mismos nombres de campo** que el legado (`paperId`, `titulo`, `resumen`, `fecha_generacion`, `textoCompleto`, `textoContexto`, `origen`, `created_at`, `updated_at`). |
+| DTOs | `App\Data\Summary` y `App\Data\ArticleText` (inmutables); enum `App\Enums\TextOrigin` (`busqueda_articulo`, `subida_pdf`, `desconocido`). |
+| Contratos | `SummaryRepository` (`find`, `findMany` en el orden pedido, `save`, `list` con búsqueda escapada, `delete`) y `ArticleTextRepository` (`find`, `save`, `delete`). |
+| Implementaciones | `Repositories/Mongo/*`: upsert atómico con `$setOnInsert` (misma semántica que el legado), lecturas con Eloquent y errores del driver envueltos en `StorageUnavailableException` (la capa HTTP lo traducirá a 503). `Repositories/InMemory/*` para tests y para desarrollo sin base (`CODICE_STORAGE=memory`). Reglas compartidas en el trait `NormalizesInput` para que ambas se comporten igual. |
+| B4 | Una sola conexión gestionada por Laravel (antes un `MongoDB\Client` por llamada). |
+| B5 | Los repositorios devuelven si realmente borraron; el caso de uso `DeleteSummary` (Fase 4) borrará resumen **y** texto usando ambos. |
+| Utilidades | `Support\Text` (`clean`, `normalize`, `limit`, `truncate`, `fileName`, `toValidUtf8`) y `Support\PaperId` (`legacy()` idéntico al md5 actual, `fromSource()` → `s2:<id>`, `isValid()` contra inyección de operadores). |
+| B8 | `php artisan codice:mongo-indexes [--dry-run]`: idempotente; crea `updated_at_desc` y `paperId_unique`. Si encuentra `paperId` duplicados los lista y **no** crea el índice único (nunca borra datos). |
+| Tests | 40 en verde. Contrato común (`tests/Contracts/RepositoryContracts.php`) ejecutado contra memoria (Unit) y contra **MongoDB 8 real** (suite `Integration`, se omite si no hay `MONGO_TEST_URI`), incluida la lectura de un documento con el esquema exacto del legado y la conservación de `created_at`. |
+
+Cómo ejecutar la integración:
+```bash
+docker network create codice-test
+docker run -d --name codice-mongo --network codice-test mongo:8
+docker run --rm --network codice-test -e MONGO_TEST_URI=mongodb://codice-mongo:27017   -v "$PWD:/var/www/html" codice-ia:dev php artisan test
+```
+
+Pendiente del propietario: ejecutar `php artisan codice:mongo-indexes --dry-run` contra Atlas y, si no hay duplicados, sin `--dry-run` (se hará en el corte, Fase 9).
+
 ---
 
-## 2. Lo que falta (Fases 2 a 9)
+## 2. Lo que falta (Fases 3 a 9)
 
 > Regla para todas las fases: un commit por fase (o por bloque grande), sin romper `main`.
 > Cada fase termina con sus tests en verde dentro de Docker:
 > `docker compose run --rm app composer test`.
-
-### Fase 2 — Capa de datos MongoDB
-- [ ] `app/Models/Summary.php` → colección `config('codice.mongo.summaries_collection')`. Campos: `paperId`, `titulo`, `resumen`, `fecha_generacion` (string ISO), `created_at`, `updated_at`. **No renombrar campos** (los datos actuales deben seguir leyéndose).
-- [ ] `app/Models/ArticleText.php` → colección de textos. Campos: `paperId`, `titulo`, `textoCompleto` (≤180 000), `textoContexto` (≤50 000), `origen`.
-- [ ] Contratos `app/Repositories/Contracts/SummaryRepository.php` y `ArticleTextRepository.php` con: `find`, `findMany(ids)`, `upsert`, `list(limit, search)` (regex insensible escapada), `delete` (borra resumen **y** texto, corrige B5).
-- [ ] Implementaciones `Mongo*Repository` + `InMemory*Repository` (para tests). Binding en `AppServiceProvider`.
-- [ ] Función de limpieza de texto (`Support/Text::clean`): quitar `\0` y caracteres de control, colapsar espacios.
-- [ ] Comando `php artisan codice:mongo-indexes`: índice único `paperId` en ambas colecciones e índice `updated_at` desc. **Ejecutarlo manualmente** y comprobar antes que no haya `paperId` duplicados.
-- [ ] Tests de repositorio (en memoria) y prueba manual contra Atlas con un `paperId` existente.
 
 ### Fase 3 — Integraciones externas
 - [ ] `Services/Search/SemanticScholarClient` (cabecera `x-api-key`, mismos `fields`, límite 1–20, 429 → excepción tipada).
