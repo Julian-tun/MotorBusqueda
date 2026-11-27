@@ -4,6 +4,11 @@ namespace App\Providers;
 
 use App\Repositories\Contracts\ArticleTextRepository;
 use App\Repositories\Contracts\SummaryRepository;
+use App\Repositories\Failover\FailoverArticleTextRepository;
+use App\Repositories\Failover\FailoverSummaryRepository;
+use App\Repositories\Failover\StorageHealth;
+use App\Repositories\File\FileArticleTextRepository;
+use App\Repositories\File\FileSummaryRepository;
 use App\Repositories\InMemory\InMemoryArticleTextRepository;
 use App\Repositories\InMemory\InMemorySummaryRepository;
 use App\Repositories\Mongo\MongoArticleTextRepository;
@@ -53,16 +58,23 @@ class AppServiceProvider extends ServiceProvider
 
     private function registerRepositories(): void
     {
-        $inMemory = config('codice.storage') === 'memory';
+        // memory: tests/desarrollo · file: solo disco · mongodb: Atlas con respaldo automático en disco.
+        $storage = config('codice.storage');
 
-        $this->app->singleton(
-            SummaryRepository::class,
-            $inMemory ? InMemorySummaryRepository::class : MongoSummaryRepository::class,
-        );
+        $this->app->singleton(SummaryRepository::class, fn ($app) => match ($storage) {
+            'memory' => new InMemorySummaryRepository,
+            'file' => new FileSummaryRepository,
+            default => new FailoverSummaryRepository(
+                $app->make(MongoSummaryRepository::class), new FileSummaryRepository, $app->make(StorageHealth::class),
+            ),
+        });
 
-        $this->app->singleton(
-            ArticleTextRepository::class,
-            $inMemory ? InMemoryArticleTextRepository::class : MongoArticleTextRepository::class,
-        );
+        $this->app->singleton(ArticleTextRepository::class, fn ($app) => match ($storage) {
+            'memory' => new InMemoryArticleTextRepository,
+            'file' => new FileArticleTextRepository,
+            default => new FailoverArticleTextRepository(
+                $app->make(MongoArticleTextRepository::class), new FileArticleTextRepository, $app->make(StorageHealth::class),
+            ),
+        });
     }
 }
