@@ -1,6 +1,6 @@
 # Estado de la migración y trabajo pendiente
 
-> Documento de traspaso. Resume **todo lo hecho** hasta el cierre de la Fase 5 y **todo lo que falta**
+> Documento de traspaso. Resume **todo lo hecho** hasta el cierre de la Fase 6 y **todo lo que falta**
 > (Fases 2 a 9) con el nivel de detalle necesario para retomarlo sin perder nada.
 > Referencia principal: [`00-analisis.md`](00-analisis.md) (inventario, hallazgos y arquitectura).
 
@@ -107,23 +107,26 @@ Pendiente del propietario: ejecutar `php artisan codice:mongo-indexes --dry-run`
 | Legado | 301 desde `/index.html`, `/biblioteca.php`, `/subir_pdf.php`, `/chatbot_articulo.php`, `/comparar_articulos.php`, `/descargar_formato.php`, `/descargar_resumen.php`. `/info.php` → 404. |
 | Tests | 34 feature tests de API, validación, 429, token, 503, descargas y redirecciones. |
 
+### Fase 6 — Frontend profesional ✅
+
+| Elemento | Detalle |
+|---|---|
+| Stack | Blade + **Tailwind CSS v4** + **módulos ES nativos** empaquetados con Vite. Se descartó Alpine.js: su build estándar necesita `unsafe-eval`, y sin él se puede aplicar una **CSP estricta** (`script-src 'self'; style-src 'self'`, sin inline). Inter autoalojada (`@fontsource-variable/inter`, OFL-1.1) y Lucide (ISC) con *tree-shaking*: CSS 8 kB y JS 8 kB comprimidos. |
+| Identidad | Paleta y estilo del legado (azul noche, cian `#5ce1e6`, violeta `#7c5cff`, verde `#35d07f`, radios amplios, vidrio esmerilado) en `@theme` y `@layer components` (`resources/css/app.css`). Logos en `public/images/` (recortado y optimizado: 17 kB y 28 kB frente a 50 kB y 430 kB), favicons y `apple-touch-icon` generados. |
+| Layout | `<x-layouts.app>`: barra con logo y navegación (estado activo con `aria-current`), botón **Regresar** inteligente (F20), pie JoPPI 2026 / Nexora Studios (F21), metadatos SEO y Open Graph, enlace "saltar al contenido", `noscript`, notificaciones y diálogo PRO accesibles (F19, sustituyen a `alert()`). |
+| Componentes | `x-page-hero`, `x-download-actions`, `x-pro-lock`, `x-icon`, `x-error-page` y páginas de error 404/419/429/500/503 propias. |
+| Páginas | Buscador (temas rápidos F3, *skeletons*, tarjetas por `<template>` rellenadas con `textContent`, enlaces externos solo http/https, resumen del abstract y del PDF completo, **mismas claves de `localStorage`** que el legado F18), Biblioteca (búsqueda, selección con contador y botón que se activa con ≥2, comparación por GET compartible, borrado con `<dialog>` y soporte de `X-Admin-Token`), Subir PDF (arrastrar y soltar, validación previa de tipo y tamaño, barra de progreso real), Chat (8 frases, log con `aria-live`) y Comparador. |
+| Seguridad | Middleware `ContentSecurityPolicy` (no se aplica con Vite en caliente). El HTML de IA solo llega sanitizado desde el servidor (`AcademicText`). Token CSRF en `X-CSRF-TOKEN`. |
+| Accesibilidad | Foco visible, `aria-live`/`aria-busy` en zonas de carga, `role="alert"` en errores, contraste AA, `prefers-reduced-motion`, objetivos táctiles ≥ 44 px, responsive desde 360 px. |
+| Verificación | 11 feature tests de páginas (166 en total) y prueba E2E en Chrome real: búsqueda (con respaldo real de OpenAlex), restauración desde `localStorage`, comparación, diálogo PRO, borrado, chat, validación de subida, sin desbordamiento horizontal a 360 px y **cero violaciones de CSP**. |
+
 ---
 
-## 2. Lo que falta (Fases 6 a 9)
+## 2. Lo que falta (Fases 7 a 9)
 
 > Regla para todas las fases: un commit por fase (o por bloque grande), sin romper `main`.
 > Cada fase termina con sus tests en verde dentro de Docker:
 > `docker compose run --rm app composer test`.
-
-### Fase 6 — Frontend profesional
-- [ ] `npm i -D @fontsource-variable/inter lucide alpinejs` (Inter OFL-1.1, Lucide ISC, Alpine MIT). Quitar la fuente "Instrument Sans" (bunny) del `vite.config.js`.
-- [ ] Copiar logos de `legacy/img/` a `public/images/` con nombres sin acentos ni espacios (`codice-ia.png`, `codice-ia-hero.png`, `nexora-studios.png`) y generar favicon.
-- [ ] `resources/css/app.css`: Tailwind v4 con `@theme` usando la paleta actual (fondo oscuro, `--primary #5ce1e6`, `--accent #35d07f`, `--danger #dc3545`, radio 28px) y capa `@layer components` equivalente a las clases de `legacy/style.css` (hero, paper-card, ai-panel, chat, compare, academic-table, skeleton, etc.).
-- [ ] Layout Blade `layouts/app.blade.php` (topbar con logo, navegación, botón Regresar inteligente F20, footer JoPPI 2026 / Nexora Studios F21) y componentes `x-paper-card`, `x-summary-panel`, `x-download-pack`, `x-pro-lock` (F19), `x-alert`, `x-skeleton`.
-- [ ] Páginas: buscador (temas rápidos F3, skeletons, `localStorage` F18), biblioteca (búsqueda, selección para comparar, eliminar con confirmación), subir PDF (arrastrar y soltar y barra de estado), chat (8 frases), comparador.
-- [ ] Alpine para el estado de la UI; `fetch` con CSRF; HTML de Markdown que llega ya sanitizado del servidor.
-- [ ] Accesibilidad: foco visible, `aria-live` en zonas de carga, contraste AA, `prefers-reduced-motion`. Responsive 360 px → escritorio.
-- [ ] Meta SEO y Open Graph básicos.
 
 ### Fase 7 — Calidad
 - [ ] `pint.json` (preset laravel) y `composer lint`.

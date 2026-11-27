@@ -19,6 +19,9 @@ abstract class TestCase extends BaseTestCase
 
         // Ningún test puede llamar por accidente a una API real.
         Http::preventStrayRequests();
+
+        // Las vistas no necesitan los assets compilados de Vite en los tests.
+        $this->withoutVite();
     }
 
     protected function fakeAi(string|AiException ...$replies): FakeAiChat

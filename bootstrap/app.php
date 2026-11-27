@@ -5,6 +5,7 @@ use App\Exceptions\NotFoundException;
 use App\Exceptions\StorageUnavailableException;
 use App\Exceptions\UnsafeUrlException;
 use App\Exceptions\UserInputException;
+use App\Http\Middleware\ContentSecurityPolicy;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -36,6 +37,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Render termina TLS en su proxy: confiar en X-Forwarded-* para IP real y https.
         $middleware->trustProxies(at: '*');
+
+        $middleware->append(ContentSecurityPolicy::class);
     })
     ->withExceptions(function (Exceptions $exceptions) use ($jsonError, $wantsJson): void {
         $exceptions->shouldRenderJsonWhen($wantsJson);

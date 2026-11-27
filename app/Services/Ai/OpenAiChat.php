@@ -24,7 +24,7 @@ final class OpenAiChat implements AiChat
         $apiKey = trim((string) $config['api_key']);
 
         if ($apiKey === '') {
-            throw new AiException('La API Key del servidor no está configurada. Configura OPENAI_API_KEY.', 500);
+            throw new AiException('La API Key del servidor no está configurada. Configura OPENAI_API_KEY.', 503);
         }
 
         $payload = [

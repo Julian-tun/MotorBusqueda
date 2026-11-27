@@ -1,9 +1,323 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/inter';
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
+@source '../views';
+@source '../js';
 
+/*
+|--------------------------------------------------------------------------
+| Identidad visual de Códice IA
+|--------------------------------------------------------------------------
+| Paleta heredada de la versión legada (style.css): fondo azul noche, cian #5ce1e6,
+| violeta #7c5cff y verde #35d07f. Tipografía Inter (OFL-1.1, autoalojada).
+*/
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Inter Variable', ui-sans-serif, system-ui, 'Segoe UI', Roboto, Arial, sans-serif;
+
+    --color-night-950: #050c17;
+    --color-night-900: #07111f;
+    --color-night-800: #10233f;
+    --color-night-700: #133253;
+    --color-ink: #142033;
+    --color-ink-soft: #5d6b7f;
+    --color-mist: #9fb1c8;
+    --color-cloud: #ecf4ff;
+    --color-primary: #5ce1e6;
+    --color-primary-soft: #b7fff3;
+    --color-violet: #7c5cff;
+    --color-accent: #35d07f;
+    --color-danger: #dc3545;
+
+    --radius-card: 1.625rem;
+    --radius-panel: 1.125rem;
+
+    --shadow-glow: 0 14px 36px rgb(92 225 230 / 0.22);
+    --shadow-card: 0 18px 55px rgb(0 0 0 / 0.2);
+    --shadow-float: 0 28px 80px rgb(0 0 0 / 0.28);
+}
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+        -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+        @apply min-h-screen font-sans text-cloud antialiased;
+        background:
+            radial-gradient(circle at top left, rgb(92 225 230 / 0.24), transparent 34rem),
+            radial-gradient(circle at top right, rgb(124 92 255 / 0.3), transparent 30rem),
+            linear-gradient(135deg, var(--color-night-900), var(--color-night-800));
+        background-attachment: fixed;
+    }
+
+    :focus-visible {
+        outline: 3px solid var(--color-primary);
+        outline-offset: 3px;
+        border-radius: 6px;
+    }
+
+    button:not(:disabled),
+    [role='button']:not(:disabled) {
+        cursor: pointer;
+    }
+
+    [hidden] {
+        display: none !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
+}
+
+@layer components {
+    .shell {
+        @apply mx-auto w-full max-w-6xl px-4 sm:px-6;
+    }
+
+    .skip-link {
+        @apply sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:bg-white focus:px-4 focus:py-2 focus:font-bold focus:text-ink;
+    }
+
+    /* --- Barra superior ---------------------------------------------------- */
+    .topbar {
+        @apply flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-white/15 bg-white/8 p-3 backdrop-blur-xl sm:rounded-full sm:px-5;
+    }
+
+    .nav-link {
+        @apply inline-flex items-center gap-2 rounded-full border border-transparent px-4 py-2.5 text-sm font-semibold text-cloud transition hover:bg-white/12;
+    }
+
+    .nav-link[aria-current='page'] {
+        @apply border-primary/40 bg-primary/12 text-white;
+    }
+
+    /* --- Tipografía de secciones ----------------------------------------- */
+    .eyebrow {
+        @apply text-xs font-extrabold tracking-[0.14em] text-primary uppercase;
+    }
+
+    .hero-title {
+        @apply mt-3 mb-4 text-4xl leading-[1.02] font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl;
+        text-wrap: balance;
+    }
+
+    .hero-lead {
+        @apply max-w-3xl text-lg text-[#c8d7ea];
+    }
+
+    /* --- Paneles y tarjetas -------------------------------------------- */
+    .glass {
+        @apply rounded-[var(--radius-card)] border border-white/15 bg-white/10 shadow-[var(--shadow-float)] backdrop-blur-xl;
+    }
+
+    .card {
+        @apply rounded-[var(--radius-card)] border border-white/75 bg-white p-5 text-ink shadow-[var(--shadow-card)] sm:p-6;
+    }
+
+    .panel {
+        @apply rounded-[var(--radius-panel)] border border-[#dfe8f3] bg-[#f8fbff] p-4 sm:p-5;
+    }
+
+    .panel-muted {
+        @apply rounded-[var(--radius-panel)] border border-[#e3e9f2] bg-[#f4f7fb] p-4;
+    }
+
+    .metric {
+        @apply rounded-2xl bg-white/9 p-4;
+    }
+
+    .chip {
+        @apply inline-flex items-center gap-1.5 rounded-full bg-[#edf6ff] px-3 py-1 text-xs font-bold text-[#1b5cff];
+    }
+
+    .badge-pro {
+        @apply inline-flex items-center rounded-full bg-gradient-to-br from-accent to-primary-soft px-3 py-1.5 text-xs font-black text-night-900;
+    }
+
+    /* --- Botones ----------------------------------------------------------- */
+    .btn {
+        @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-extrabold no-underline transition disabled:cursor-not-allowed disabled:opacity-55;
+    }
+
+    .btn-primary {
+        @apply bg-gradient-to-br from-primary to-primary-soft text-night-900 shadow-[var(--shadow-glow)] hover:brightness-105 active:translate-y-px;
+    }
+
+    .btn-secondary {
+        @apply bg-[#edf2f7] text-[#172033] hover:bg-[#e2e8f0];
+    }
+
+    .btn-ghost {
+        @apply rounded-full border border-[#b9f3f8] bg-gradient-to-br from-[#dffbff] to-[#efe8ff] text-night-900 hover:from-[#bff7ff] hover:to-[#e4d7ff];
+    }
+
+    .btn-ghost-dark {
+        @apply rounded-full border border-primary/40 bg-gradient-to-br from-primary/18 to-violet/14 text-white hover:from-primary/28 hover:to-violet/22;
+    }
+
+    .btn-danger {
+        @apply rounded-full border border-[#fecdd3] bg-[#fff1f2] text-[#9f1239] hover:bg-[#ffe4e6];
+    }
+
+    .pro-lock::after {
+        content: 'PRO';
+        @apply ml-1 rounded-full bg-gradient-to-br from-accent to-primary-soft px-1.5 py-0.5 text-[0.65rem] font-black text-night-900;
+    }
+
+    /* --- Formularios ------------------------------------------------------- */
+    .field-label {
+        @apply mb-2 block text-sm font-extrabold;
+    }
+
+    .input {
+        @apply w-full rounded-2xl border border-[#dfe8f3] bg-white/95 px-5 py-4 text-ink outline-none placeholder:text-ink-soft/70 focus:border-primary focus:ring-4 focus:ring-primary/20;
+    }
+
+    /* --- Estados ----------------------------------------------------------- */
+    .alert {
+        @apply rounded-2xl border p-4 text-sm leading-relaxed;
+    }
+
+    .alert-error {
+        @apply border-[#fecdd3] bg-[#fff1f2] text-[#9f1239];
+    }
+
+    .alert-info {
+        @apply border-[#bae6fd] bg-[#eef8ff] text-[#31506f];
+    }
+
+    .alert-success {
+        @apply border-[#bbf7d0] bg-[#ecfdf5] text-[#047857];
+    }
+
+    .alert-warn {
+        @apply border-[#fde68a] bg-[#fffbeb] text-[#92400e];
+    }
+
+    .skeleton-line {
+        @apply my-3 h-4 animate-pulse rounded-full bg-gradient-to-r from-[#e8eef5] via-[#f8fafc] to-[#e8eef5];
+    }
+
+    .spinner {
+        @apply inline-block size-4 animate-spin rounded-full border-2 border-current border-r-transparent align-[-2px];
+    }
+
+    .summary-text {
+        @apply text-[0.95rem] leading-7 break-words whitespace-pre-wrap text-[#243143];
+    }
+
+    /* --- Contenido académico generado por la IA (HTML sanitizado en servidor) --- */
+    .academic-content {
+        @apply leading-[1.68] text-ink;
+    }
+
+    .academic-content p {
+        @apply mb-2.5;
+    }
+
+    .academic-content h4 {
+        @apply mt-4 mb-2.5 font-black tracking-tight text-slate-900 first:mt-0;
+    }
+
+    .academic-content strong {
+        @apply font-black text-slate-900;
+    }
+
+    .nice-bullet {
+        @apply relative my-2 pl-6;
+    }
+
+    .nice-bullet::before {
+        content: '';
+        @apply absolute top-[0.7em] left-0.5 size-2 rounded-full bg-gradient-to-br from-primary to-violet shadow-[0_0_0_4px_rgb(92_225_230/0.16)];
+    }
+
+    .table-wrap {
+        @apply my-4 w-full overflow-x-auto rounded-2xl border border-[#dbe7f5] bg-white shadow-[0_14px_32px_rgb(15_23_42/0.08)];
+    }
+
+    .academic-table {
+        @apply w-full min-w-[850px] border-collapse text-sm;
+    }
+
+    .academic-table th {
+        @apply bg-gradient-to-br from-night-900 to-night-700 px-3.5 py-3 text-left font-bold text-[#f8fbff];
+    }
+
+    .academic-table td {
+        @apply border-t border-[#e8eef7] px-3.5 py-3 align-top text-gray-800;
+    }
+
+    .academic-table tbody tr:nth-child(even) td {
+        @apply bg-[#f8fbff];
+    }
+
+    /* --- Chat --------------------------------------------------------------- */
+    .chat-messages {
+        @apply flex h-[26rem] flex-col gap-3 overflow-y-auto rounded-3xl border border-[#dfe8f3] bg-gradient-to-b from-[#f8fbff] to-[#eef5ff] p-4;
+    }
+
+    .chat-message {
+        @apply max-w-full rounded-2xl border border-[#dfe8f3] bg-white px-4 py-3 text-ink shadow-[0_12px_28px_rgb(20_32_51/0.08)] sm:max-w-[86%];
+    }
+
+    .chat-message.is-user {
+        @apply self-end border-[#b9f3f8] bg-[#e0fbff];
+    }
+
+    .chat-message.is-bot {
+        @apply self-start;
+    }
+
+    .chat-message.is-error {
+        @apply self-start border-[#fecdd3] bg-[#fff1f2] text-[#9f1239];
+    }
+
+    /* --- Zona de carga de archivos ----------------------------------------- */
+    .dropzone {
+        @apply flex cursor-pointer flex-col items-center justify-center gap-3 rounded-3xl border-2 border-dashed border-[#cfe4f8] bg-[#f8fbff] px-6 py-10 text-center transition hover:border-primary hover:bg-[#effcff];
+    }
+
+    .dropzone.is-dragover {
+        @apply border-primary bg-[#e0fbff];
+    }
+
+    .progress {
+        @apply h-2.5 w-full overflow-hidden rounded-full bg-[#e2e8f0];
+    }
+
+    .progress > span {
+        @apply block h-full rounded-full bg-gradient-to-r from-primary to-violet transition-[width] duration-300;
+    }
+
+    /* --- Notificaciones ---------------------------------------------------- */
+    .toast {
+        @apply pointer-events-auto flex items-start gap-3 rounded-2xl border border-white/15 bg-night-900/95 px-4 py-3 text-sm text-cloud shadow-[var(--shadow-float)] backdrop-blur-xl;
+    }
+
+    .card-accent {
+        @apply relative overflow-hidden;
+    }
+
+    .card-accent::before {
+        content: '';
+        @apply absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b from-primary to-violet;
+    }
+
+    dialog.modal {
+        @apply m-auto w-[min(28rem,calc(100%-2rem))] rounded-3xl border-0 bg-white p-0 text-ink shadow-[var(--shadow-float)];
+    }
+
+    dialog.modal::backdrop {
+        @apply bg-night-950/70 backdrop-blur-sm;
+    }
 }
